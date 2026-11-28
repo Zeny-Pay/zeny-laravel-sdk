@@ -3,6 +3,9 @@
 ## Unreleased
 
 - `paymentLinks()->create` takes `feeBearer` (`merchant` or `payer`) and `platformFee` (`amount` or `rate`), and the returned link carries both. Both are behind flags until go-live: while off, setting one fails with `InvalidRequestError` code `feature_unavailable`.
+- Contract snapshot refreshed. The generated types now cover balance, balance transactions, customers, invoices, plans, subscriptions, refunds and settlements, and `constructEvent` accepts the new webhook types: `refund.*`, `invoice.*`, `subscription.*` and `webhook.test`/`webhook.signature_check`. No client methods are added for these yet, and nothing existing is renamed or removed.
+- A card payment method now carries `wallet` (`apple_pay`, `google_pay`, `link`, or empty), so `card` is no longer sent as an empty JSON object.
+- The combined `ZenyEvent` alias is now too large for PHPStan to keep as shapes, so `$event['type']` no longer narrows `$event['data']` under static analysis. The runtime is unaffected; the per-family aliases still narrow.
 
 ## 1.0.0
 

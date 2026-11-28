@@ -23,7 +23,7 @@ test('a metadata map with numeric keys stays an object', function () {
 });
 
 test('an empty free-form object is an object', function () {
-    expect(shaped(['method' => ['type' => 'card', 'card' => []]]))->toBe('{"method":{"type":"card","card":{}}}');
+    expect(shaped(['method' => ['type' => 'qris', 'qris' => []]]))->toBe('{"method":{"type":"qris","qris":{}}}');
 });
 
 test('a map inside a list item is an object', function () {
@@ -35,5 +35,5 @@ test('an empty list stays a list', function () {
 });
 
 test('a null map stays null', function () {
-    expect(shaped(['method' => ['card' => null]]))->toBe('{"method":{"card":null}}');
+    expect(shaped(['method' => ['qris' => null]]))->toBe('{"method":{"qris":null}}');
 });

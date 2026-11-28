@@ -81,7 +81,7 @@ Add an https endpoint in the dashboard, pick its events and copy its secret (`wh
 
 Insert each event under a unique constraint on its `id`: events can repeat, and a repeat must change nothing. Answer 2xx only after the insert commits, and 500 if it fails, so the event comes again. Events can arrive out of order: ignore one whose `resourceVersion` is older than the one you hold. Skip types you do not know. Sandbox events arrive with `mode: "test"`.
 
-Event types: `payment.paid`, `payment.expired`, `payment_attempt.failed`, `payout.paid`, `payout.failed`, `payout.rejected`, `payout.canceled`, `dispute.opened`, `dispute.closed`.
+Event types: `payment.paid`, `payment.expired`, `payment_attempt.failed`, `payout.paid`, `payout.failed`, `payout.rejected`, `payout.canceled`, `dispute.opened`, `dispute.closed`, `refund.succeeded`, `refund.failed`, `refund.rejected`, `invoice.created`, `invoice.paid`, `invoice.payment_failed`, `invoice.uncollectible`, `subscription.activated`, `subscription.canceled`, `subscription.past_due`, `subscription.unpaid`, `webhook.test`, `webhook.signature_check`.
 
 The Laravel route is in the [README](README.md#know-when-youre-paid). It records the event and updates the order in one transaction, so a failure rolls both back and answers 500. For slower work, store the event the same way and process stored events from a queued job.
 
