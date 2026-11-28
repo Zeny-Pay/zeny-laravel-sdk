@@ -2352,6 +2352,19 @@
             "maxLength": 2048,
             "pattern": "^(https://.+)?$",
             "description": "Your page for a payer who opens the link after it expired: an absolute\n`https` URL, at most 2048 characters. Omit it for none."
+          },
+          "feeBearer": {
+            "type": "string",
+            "enum": [
+              "",
+              "merchant",
+              "payer"
+            ],
+            "description": "Who pays the fee on this link's payments: \"merchant\" (the default,\nthe fee comes out of what you receive) or \"payer\" (the payer pays the\nprice plus the fee). QRIS, card, PayPal, crypto and the methods abroad always\nleave the fee with you, whatever you send. Omit it for \"merchant\"."
+          },
+          "platformFee": {
+            "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkPlatformFeeInput",
+            "description": "An extra fee you add on top of the price, shown to the payer as its own\nline and paid to you with the price. It is not a split with another\nparty. Send a fixed `amount` or a `rate`, not both; omit it or send\n`null` for none. A fixed-price link's fee cannot exceed its price."
           }
         },
         "required": [
@@ -3051,6 +3064,17 @@
             ],
             "format": "date-time",
             "description": "When it stops taking attempts."
+          },
+          "platformFee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The merchant's extra fee inside `amount` (price plus this fee); `null`\nwhen the link had none."
           }
         },
         "required": [
@@ -3073,7 +3097,8 @@
           "paymentLink",
           "createdAt",
           "paidAt",
-          "expiresAt"
+          "expiresAt",
+          "platformFee"
         ]
       },
       "merchant.payment.v1.PaymentAttempt": {
@@ -3464,6 +3489,21 @@
           "expiredRedirectUrl": {
             "type": "string",
             "description": "Your page for a payer who opens the link after it expired; \"\" when\nnone."
+          },
+          "feeBearer": {
+            "type": "string",
+            "description": "Who pays the fee on this link (\"merchant\", \"payer\"). Accept a value\nyou do not know yet."
+          },
+          "platformFee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkPlatformFee"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The extra fee the link adds on top of the price; `null` for none."
           }
         },
         "required": [
@@ -3481,7 +3521,9 @@
           "description",
           "maxPayments",
           "requiredPayerFields",
-          "expiredRedirectUrl"
+          "expiredRedirectUrl",
+          "feeBearer",
+          "platformFee"
         ]
       },
       "merchant.payment.v1.PaymentMethod": {
@@ -4231,6 +4273,48 @@
         "required": [
           "url"
         ]
+      },
+      "merchant.payment.v1.PaymentLinkPlatformFee": {
+        "type": "object",
+        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A fixed fee in the link's currency, positive, at most 2 decimals."
+          },
+          "rate": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "A share of the price as a decimal string (\"0.025\" is 2.5%), above 0 and\nat most \"0.10\"."
+          }
+        },
+        "required": [
+          "amount",
+          "rate"
+        ]
+      },
+      "merchant.payment.v1.PaymentLinkPlatformFeeInput": {
+        "type": "object",
+        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/type.v1.MoneyInput",
+            "description": "A fixed fee in the link's currency, positive, at most 2 decimals."
+          },
+          "rate": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "A share of the price as a decimal string (\"0.025\" is 2.5%), above 0 and\nat most \"0.10\"."
+          }
+        },
+        "additionalProperties": false
       }
     },
     "responses": {
