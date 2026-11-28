@@ -7,8 +7,28 @@
   },
   "tags": [
     {
+      "name": "BalanceService",
+      "description": "The balance of your project and the movements of the money it can pay\nout: the same figures the dashboard shows for a business's default\nproject, read here for the key's own project.\n\nAuthenticate with `Authorization: Bearer sk_…`. The key needs both the\npayments read and the payouts read permission: the movements cover both."
+    },
+    {
       "name": "TestFundsService",
       "description": "Sandbox test funds: money credited straight to your project's available\nbalance so you can try payouts without a pay-in first. The route exists\nonly in Sandbox, never Production: anywhere else it answers\n`404 route_not_found`.\n\nAuthenticate with `Authorization: Bearer sk_test_…`."
+    },
+    {
+      "name": "CustomerService",
+      "description": "Customers are the payers you bill on a schedule: a student, a member, a\ntenant. We email each invoice and payment notice to the customer's\n`email`, so it is required. The customers live in your API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`.\n\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first customer, with\n`Idempotent-Replayed: true`, and nothing is created twice."
+    },
+    {
+      "name": "InvoiceService",
+      "description": "Invoices are a subscription's bill for one period. Each has its own pay\nlink (`url`), where the customer pays with any method your checkout\noffers; it is paid once, whatever they pick. The payment it creates is\nan ordinary payment (`paymentId`), in your payments and balance like any\nother. The invoices live in your API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`."
+    },
+    {
+      "name": "PlanService",
+      "description": "Subscription plans are what you sell on a schedule: a price and how often\nit renews (every month, every 3 months, every year). A plan's price never\nchanges: to charge a new price, create a new plan and archive the old one;\nthe subscriptions already on it keep renewing at the price their payers\nagreed to. The plans live in your API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`.\n\nAuthenticate with `Authorization: Bearer sk_live_…` (or `sk_test_…`).\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first plan, with `Idempotent-Replayed:\ntrue`, and nothing is created twice."
+    },
+    {
+      "name": "SubscriptionService",
+      "description": "Subscriptions bill a customer on a plan's schedule. We cut an invoice at\nthe start of every period and email the customer its pay link, where\nthey pay with any method your checkout offers. An invoice left unpaid is\nretried 1, 3, 5 and 7 days later, at 10:00 Jakarta time, and the\nsubscription is canceled after the last try. The subscriptions live in\nyour API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`.\n\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first subscription, with\n`Idempotent-Replayed: true`, and nothing is billed twice."
     },
     {
       "name": "DisputeService",
@@ -23,11 +43,511 @@
       "description": "Payment links are shareable checkout pages that collect payments: create\none, share its `url`, and the payer picks how to pay on Zeny's page. Each\npayment made through a link carries the link's id in `paymentLink`, so\nthe `payment.paid` webhook tells you which link was paid. The links live\nin your API key's project; they behave as the dashboard's payment links\ndo.\n\nAuthenticate with `Authorization: Bearer sk_live_…` (or `sk_test_…`).\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first link, with `Idempotent-Replayed:\ntrue`, and nothing is created twice."
     },
     {
+      "name": "RefundService",
+      "description": "Refunds give a payer back the whole of a paid payment. You request one\nhere; our staff review every request and approve or reject it, so a new\nrefund is `pending` until then. Once approved it is\n`processing` while the payment provider pays it back, then `succeeded` or\n`failed`. A `failed` refund can still become `succeeded` if the provider\nlater reports it paid. A rejected request carries the `rejectionReason`.\n\nAuthenticate with the secret API key of one project\n(`Authorization: Bearer sk_live_…` or `sk_test_…`). The key's project is\nthe only one you read or refund: another project's payment answers\n`404 payment_not_found` and another project's refund\n`404 refund_not_found`."
+    },
+    {
+      "name": "SettlementService",
+      "description": "Your project's settlement runs: each business day, the paid payments\nthat settled into the available balance, with what they captured, what\nthe platform charged and what reached the balance.\n\nAuthenticate with `Authorization: Bearer sk_…`."
+    },
+    {
       "name": "PayoutService",
       "description": "Payouts send money from your project's available balance to a saved\nbeneficiary's bank account or e-wallet. A payout you request reserves its\nmoney at once and waits in `pending_approval` until the platform's team\napproves it; it is then `processing` until the\nprovider reports it `paid` or `failed`. Learn the outcome from the\n`payout.paid`, `payout.failed`, `payout.rejected` and `payout.canceled`\nwebhooks, or read the payout again.\n\nAuthenticate with `Authorization: Bearer sk_live_…` (or `sk_test_…`).\nEvery POST takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first answer's status with the payout as\nit is now, with `Idempotent-Replayed: true`, and nothing happens twice."
     }
   ],
   "paths": {
+    "/api/merchant/v1/balance": {
+      "get": {
+        "operationId": "BalanceService_GetBalance",
+        "tags": [
+          "BalanceService"
+        ],
+        "summary": "Get balance",
+        "description": "Retrieves the project's balance in IDR: what it may pay out now, what\nis captured and waiting to settle, and what requested payouts hold,\nplus a crypto balance per coin it holds.",
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.balance.v1.Balance"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.payments.read",
+            "project.payouts.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 1200,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/balance-transactions": {
+      "get": {
+        "operationId": "BalanceService_ListBalanceTransactions",
+        "tags": [
+          "BalanceService"
+        ],
+        "summary": "List balance transactions",
+        "description": "Lists the movements of the project's available money, newest first,\na page at a time: each settlement in, each payout out, each reversal,\nwith the available balance it left. A cursor is valid only with the\nfilters of the request that issued it.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "settlement",
+                    "payout",
+                    "reversal",
+                    "dispute_hold",
+                    "dispute_release",
+                    "dispute_loss",
+                    "transfer",
+                    "payment",
+                    "refund",
+                    "conversion",
+                    "test_funds",
+                    "topup",
+                    "adjustment"
+                  ]
+                }
+              ]
+            },
+            "description": "Only movements of this type (see `BalanceTransaction.type`). Omit it\nfor every type."
+          },
+          {
+            "name": "createdFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only movements created at or after this RFC 3339 time."
+          },
+          {
+            "name": "createdTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only movements created before this RFC 3339 time."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.balance.v1.ListBalanceTransactionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.payments.read",
+            "project.payouts.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/customers": {
+      "get": {
+        "operationId": "CustomerService_ListCustomers",
+        "tags": [
+          "CustomerService"
+        ],
+        "summary": "List customers",
+        "description": "Lists your project's customers, newest first, a page at a time.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.ListCustomersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      },
+      "post": {
+        "operationId": "CustomerService_CreateCustomer",
+        "tags": [
+          "CustomerService"
+        ],
+        "summary": "Create customer",
+        "description": "Creates a customer. A `reference` another customer of the project has\nanswers `409 customer_reference_taken`, and an archived project\n`403 project_archived`. A retry with the same `Idempotency-Key` and body\nanswers the first customer with `Idempotent-Replayed: true`; the key\nwith another body answers `422 idempotency_key_reused`.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A key you choose, unique per request you mean (FIN-001): 1 to 255 printable ASCII characters, kept at least 24 hours. A retry with the same key and body answers with the first status and the object as it stands now, and nothing is done twice; the same key with another body is `422 idempotency_key_reused`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x20-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.CreateCustomerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Idempotency"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 60,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/customers/{id}": {
+      "get": {
+        "operationId": "CustomerService_GetCustomer",
+        "tags": [
+          "CustomerService"
+        ],
+        "summary": "Get customer",
+        "description": "Retrieves one customer of your project. A customer of another project\nanswers `404 customer_not_found`, as an unknown id does.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^cus_[0-9a-f-]{36}$"
+            },
+            "description": "The customer's id (`cus_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
     "/api/merchant/v1/disputes": {
       "get": {
         "operationId": "DisputeService_ListDisputes",
@@ -131,7 +651,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.disputes.read"
+          ]
         },
         "x-rate-limit": {
           "max": 600,
@@ -212,10 +735,190 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.disputes.read"
+          ]
         },
         "x-rate-limit": {
           "max": 1200,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/invoices": {
+      "get": {
+        "operationId": "InvoiceService_ListInvoices",
+        "tags": [
+          "InvoiceService"
+        ],
+        "summary": "List invoices",
+        "description": "Lists your project's invoices, newest first, a page at a time.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.ListInvoicesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/invoices/{id}": {
+      "get": {
+        "operationId": "InvoiceService_GetInvoice",
+        "tags": [
+          "InvoiceService"
+        ],
+        "summary": "Get invoice",
+        "description": "Retrieves one invoice of your project. An invoice of another project\nanswers `404 invoice_not_found`, as an unknown id does.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^inv_[0-9a-f-]{36}$"
+            },
+            "description": "The invoice's id (`inv_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Invoice"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
           "windowSeconds": 60
         }
       }
@@ -343,7 +1046,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payment_links.read"
+          ]
         },
         "x-rate-limit": {
           "max": 600,
@@ -440,7 +1146,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payment_links.write"
+          ]
         },
         "x-rate-limit": {
           "max": 60,
@@ -521,7 +1230,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payment_links.read"
+          ]
         },
         "x-rate-limit": {
           "max": 600,
@@ -605,7 +1317,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payment_links.write"
+          ]
         },
         "x-rate-limit": {
           "max": 60,
@@ -689,7 +1404,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payment_links.write"
+          ]
         },
         "x-rate-limit": {
           "max": 60,
@@ -773,7 +1491,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payment_links.write"
+          ]
         },
         "x-rate-limit": {
           "max": 60,
@@ -782,6 +1503,149 @@
       }
     },
     "/api/merchant/v1/payments": {
+      "get": {
+        "operationId": "PaymentService_ListPayments",
+        "tags": [
+          "PaymentService"
+        ],
+        "summary": "List payments",
+        "description": "Lists your project's payments in every asset, newest first, each as\nGetPayment returns it. Optional filters narrow the list; pass the\nprevious page's `nextCursor` as `cursor` for the next page, with the same\nfilters: a cursor is valid only with the filters that issued it. A list\nnever counts.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "paid",
+                    "expired"
+                  ]
+                }
+              ]
+            },
+            "description": "Only payments in this status: pending, paid or expired. Omit it for\nevery status."
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\x00]*$"
+            },
+            "description": "Only the payment with this reference, exactly."
+          },
+          {
+            "name": "createdFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only payments created at or after this RFC 3339 time."
+          },
+          {
+            "name": "createdTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only payments created before this RFC 3339 time."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page, sent with the same filters; omit\nit for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payment.v1.ListPaymentsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.payments.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      },
       "post": {
         "operationId": "PaymentService_CreatePayment",
         "tags": [
@@ -872,7 +1736,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payments.write"
+          ]
         },
         "x-rate-limit": {
           "max": 6000,
@@ -953,7 +1820,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payments.read"
+          ]
         },
         "x-rate-limit": {
           "max": 6000,
@@ -1092,7 +1962,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payments.write"
+          ]
         },
         "x-rate-limit": {
           "max": 6000,
@@ -1100,7 +1973,302 @@
         }
       }
     },
+    "/api/merchant/v1/payments/{paymentId}/refunds": {
+      "post": {
+        "operationId": "RefundService_CreateRefund",
+        "tags": [
+          "RefundService"
+        ],
+        "summary": "Create refund",
+        "description": "Requests the full refund of one of your project's paid payments. A\npayment has at most one refund that is not rejected: a second request\nanswers `409 refund_exists`, and a payment that is not paid, has a\ndispute or whose provider cannot refund it `409 payment_not_refundable`.\nA refund your available balance does not cover is refused at once with\n`409 refund_balance_short`: we never pay a refund with our own money.\nA payment method whose refund window has passed (GrabPay: 90 days)\nanswers `409 refund_window_closed`, with `details` `refund_window_days`\nand `paid_at` (the payment's instant, RFC 3339). Send an\n`Idempotency-Key`: the same key with the same body answers the\nrefund as it stands now, `201` with `Idempotent-Replayed: true`; the same\nkey with another body answers `422 idempotency_key_reused`.",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^pay_[0-9a-f-]{36}$"
+            },
+            "description": "The paid payment's id (`pay_…`)."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A key you choose, unique per request you mean (FIN-001): 1 to 255 printable ASCII characters, kept at least 24 hours. A retry with the same key and body answers with the first status and the object as it stands now, and nothing is done twice; the same key with another body is `422 idempotency_key_reused`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x20-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "CreateRefundRequest asks for one payment's full refund.",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "requested_by_customer",
+                      "duplicate",
+                      "fraudulent"
+                    ],
+                    "description": "Why: requested_by_customer, duplicate or fraudulent."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payment.v1.Refund"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Idempotency"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.refunds.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
     "/api/merchant/v1/payouts": {
+      "get": {
+        "operationId": "PayoutService_ListPayouts",
+        "tags": [
+          "PayoutService"
+        ],
+        "summary": "List payouts",
+        "description": "Lists your project's payouts in every asset, newest first, each as\nGetPayout returns it. Optional filters narrow the list; pass the\nprevious page's `nextCursor` as `cursor` for the next page, with the same\nfilters: a cursor is valid only with the filters that issued it. A list\nnever counts.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "pending_approval",
+                    "processing",
+                    "paid",
+                    "failed",
+                    "rejected",
+                    "canceled",
+                    "returned"
+                  ]
+                }
+              ]
+            },
+            "description": "Only payouts in this status. Omit it for every status."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "withdrawal",
+                    "disbursement"
+                  ]
+                }
+              ]
+            },
+            "description": "Only payouts of this type: withdrawal (to your own account) or\ndisbursement (to someone else). Omit it for both."
+          },
+          {
+            "name": "reference",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\x00]*$"
+            },
+            "description": "Only the payout with this reference, exactly."
+          },
+          {
+            "name": "createdFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only payouts created at or after this RFC 3339 time."
+          },
+          {
+            "name": "createdTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only payouts created before this RFC 3339 time."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page, sent with the same filters; omit\nit for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payout.v1.ListPayoutsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.payouts.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      },
       "post": {
         "operationId": "PayoutService_CreatePayout",
         "tags": [
@@ -1194,7 +2362,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payouts.write"
+          ]
         },
         "x-rate-limit": {
           "max": 3000,
@@ -1275,7 +2446,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payouts.read"
+          ]
         },
         "x-rate-limit": {
           "max": 6000,
@@ -1390,10 +2564,1092 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.payouts.write"
+          ]
         },
         "x-rate-limit": {
           "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/refunds": {
+      "get": {
+        "operationId": "RefundService_ListRefunds",
+        "tags": [
+          "RefundService"
+        ],
+        "summary": "List refunds",
+        "description": "Lists your project's refunds, newest first, a page at a time. A cursor\nis valid only with the filters that issued it. A list never counts.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "processing",
+                    "succeeded",
+                    "failed",
+                    "rejected"
+                  ]
+                }
+              ]
+            },
+            "description": "Only refunds in this status. Omit it for every status."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          },
+          {
+            "name": "paymentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "type": "string",
+                  "pattern": "^pay_[0-9a-f-]{36}$"
+                }
+              ]
+            },
+            "description": "Only this payment's refunds (`pay_…`). Omit it for every payment's. A\npayment your project does not hold answers `404 payment_not_found`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payment.v1.ListRefundsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.refunds.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/refunds/{id}": {
+      "get": {
+        "operationId": "RefundService_GetRefund",
+        "tags": [
+          "RefundService"
+        ],
+        "summary": "Get refund",
+        "description": "Retrieves one refund of your project. An id your project does not hold\nanswers `404 refund_not_found`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^rfd_[0-9a-f-]{36}$"
+            },
+            "description": "The refund's id (`rfd_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payment.v1.Refund"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.refunds.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 1200,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/settlements": {
+      "get": {
+        "operationId": "SettlementService_ListSettlements",
+        "tags": [
+          "SettlementService"
+        ],
+        "summary": "List settlements",
+        "description": "Lists the project's IDR settlement runs, newest first, a page at a\ntime. A cursor is valid only with the filters of the request that\nissued it.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          },
+          {
+            "name": "createdFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only runs written at or after this RFC 3339 time."
+          },
+          {
+            "name": "createdTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "description": "Only runs written before this RFC 3339 time."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payment.v1.ListSettlementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.payments.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/subscription-plans": {
+      "get": {
+        "operationId": "PlanService_ListPlans",
+        "tags": [
+          "PlanService"
+        ],
+        "summary": "List plans",
+        "description": "Lists your project's plans, archived ones included, newest first, a page\nat a time.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.ListPlansResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      },
+      "post": {
+        "operationId": "PlanService_CreatePlan",
+        "tags": [
+          "PlanService"
+        ],
+        "summary": "Create plan",
+        "description": "Creates an active plan. An archived project answers\n`403 project_archived`. A retry with the same `Idempotency-Key` and body\nanswers the first plan with `Idempotent-Replayed: true`; the key with\nanother body answers `422 idempotency_key_reused`.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A key you choose, unique per request you mean (FIN-001): 1 to 255 printable ASCII characters, kept at least 24 hours. A retry with the same key and body answers with the first status and the object as it stands now, and nothing is done twice; the same key with another body is `422 idempotency_key_reused`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x20-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.CreatePlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Idempotency"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 60,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/subscription-plans/{id}": {
+      "get": {
+        "operationId": "PlanService_GetPlan",
+        "tags": [
+          "PlanService"
+        ],
+        "summary": "Get plan",
+        "description": "Retrieves one plan of your project. A plan of another project answers\n`404 plan_not_found`, as an unknown id does.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^plan_[0-9a-f-]{36}$"
+            },
+            "description": "The plan's id (`plan_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/subscription-plans/{id}/archive": {
+      "post": {
+        "operationId": "PlanService_ArchivePlan",
+        "tags": [
+          "PlanService"
+        ],
+        "summary": "Archive plan",
+        "description": "Archives a plan: it takes no new subscription, and the subscriptions\nalready on it keep renewing. There is no way back; create a new plan\ninstead. An archived plan answers `409 invalid_state_transition`. It\nmoves no money and is idempotent by state, so it takes no\n`Idempotency-Key`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^plan_[0-9a-f-]{36}$"
+            },
+            "description": "The plan's id (`plan_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 60,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/subscriptions": {
+      "get": {
+        "operationId": "SubscriptionService_ListSubscriptions",
+        "tags": [
+          "SubscriptionService"
+        ],
+        "summary": "List subscriptions",
+        "description": "Lists your project's subscriptions, newest first, a page at a time.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.ListSubscriptionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      },
+      "post": {
+        "operationId": "SubscriptionService_CreateSubscription",
+        "tags": [
+          "SubscriptionService"
+        ],
+        "summary": "Create subscription",
+        "description": "Subscribes a customer to a plan. Without a trial the first period\nstarts now: its invoice is in `latestInvoice`, and its `url` is the\npage where the customer pays it. With a trial the subscription is\n`trialing` and the first invoice comes when the trial ends.\n\nA customer or plan of another project answers `404 customer_not_found`\nor `404 plan_not_found`; an archived plan `409 plan_archived`; an erased\ncustomer `409 customer_erased`; an archived project `403\nproject_archived`. `charge_automatically` answers `409\nauto_charge_unavailable` when a card payment of the merchant for the\nplan's price cannot be saved and charged again: use `send_invoice`. A\nretry with the same `Idempotency-Key` and body answers\nthe first subscription with `Idempotent-Replayed: true`; the key with\nanother body answers `422 idempotency_key_reused`.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A key you choose, unique per request you mean (FIN-001): 1 to 255 printable ASCII characters, kept at least 24 hours. A retry with the same key and body answers with the first status and the object as it stands now, and nothing is done twice; the same key with another body is `422 idempotency_key_reused`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x20-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.CreateSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Subscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Idempotency"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 60,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/subscriptions/{id}": {
+      "get": {
+        "operationId": "SubscriptionService_GetSubscription",
+        "tags": [
+          "SubscriptionService"
+        ],
+        "summary": "Get subscription",
+        "description": "Retrieves one subscription of your project. A subscription of another\nproject answers `404 subscription_not_found`, as an unknown id does.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sub_[0-9a-f-]{36}$"
+            },
+            "description": "The subscription's id (`sub_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Subscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/subscriptions/{id}/cancel": {
+      "post": {
+        "operationId": "SubscriptionService_CancelSubscription",
+        "tags": [
+          "SubscriptionService"
+        ],
+        "summary": "Cancel subscription",
+        "description": "Cancels a subscription. With `atPeriodEnd` it keeps running until the\ncurrent period ends and is not renewed; ask again without it to end it\nnow. Ended now, its open invoices are voided and their pay links\nclosed, so nobody pays for a period that will not be served. A\nsubscription that already ended answers `409 invalid_state_transition`.\nIt moves no money and is idempotent by state, so it takes no\n`Idempotency-Key`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sub_[0-9a-f-]{36}$"
+            },
+            "description": "The subscription's id (`sub_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "CancelSubscriptionRequest is the subscription to cancel, and when.",
+                "properties": {
+                  "atPeriodEnd": {
+                    "type": "boolean",
+                    "description": "Whether to wait for the current period's end; false ends it now."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.billing.v1.Subscription"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.subscriptions.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 60,
           "windowSeconds": 60
         }
       }
@@ -1489,7 +3745,10 @@
           "principalKinds": [
             "api_key"
           ],
-          "scope": "project"
+          "scope": "project",
+          "permissions": [
+            "project.test_funds.write"
+          ]
         },
         "x-rate-limit": {
           "max": 600,
@@ -1632,6 +3891,294 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/merchant.payment.v1.DisputeEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "invoice.created": {
+      "post": {
+        "summary": "invoice.created",
+        "description": "InvoiceEvent is the body of an invoice webhook. `invoice.created`: a\nperiod's invoice was cut, and `url` is the page the customer pays it on.\n`invoice.paid`: its payment captured; grant or keep access. A payment\nthat arrives after the invoice closed pays it too, without restarting the\nsubscription. `invoice.payment_failed`: an automatic charge of the saved\ncard was declined; `lastDecline` says how, `nextAttemptAt` when the next\nretry runs (absent: none), and the customer can still pay on `url`.\n`invoice.uncollectible`: its window passed unpaid.\n\nThe body's `type` and the `Webhook-Event` header are `invoice.created`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "invoice.created"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.InvoiceEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "invoice.paid": {
+      "post": {
+        "summary": "invoice.paid",
+        "description": "InvoiceEvent is the body of an invoice webhook. `invoice.created`: a\nperiod's invoice was cut, and `url` is the page the customer pays it on.\n`invoice.paid`: its payment captured; grant or keep access. A payment\nthat arrives after the invoice closed pays it too, without restarting the\nsubscription. `invoice.payment_failed`: an automatic charge of the saved\ncard was declined; `lastDecline` says how, `nextAttemptAt` when the next\nretry runs (absent: none), and the customer can still pay on `url`.\n`invoice.uncollectible`: its window passed unpaid.\n\nThe body's `type` and the `Webhook-Event` header are `invoice.paid`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "invoice.paid"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.InvoiceEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "invoice.payment_failed": {
+      "post": {
+        "summary": "invoice.payment_failed",
+        "description": "InvoiceEvent is the body of an invoice webhook. `invoice.created`: a\nperiod's invoice was cut, and `url` is the page the customer pays it on.\n`invoice.paid`: its payment captured; grant or keep access. A payment\nthat arrives after the invoice closed pays it too, without restarting the\nsubscription. `invoice.payment_failed`: an automatic charge of the saved\ncard was declined; `lastDecline` says how, `nextAttemptAt` when the next\nretry runs (absent: none), and the customer can still pay on `url`.\n`invoice.uncollectible`: its window passed unpaid.\n\nThe body's `type` and the `Webhook-Event` header are `invoice.payment_failed`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "invoice.payment_failed"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.InvoiceEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "invoice.uncollectible": {
+      "post": {
+        "summary": "invoice.uncollectible",
+        "description": "InvoiceEvent is the body of an invoice webhook. `invoice.created`: a\nperiod's invoice was cut, and `url` is the page the customer pays it on.\n`invoice.paid`: its payment captured; grant or keep access. A payment\nthat arrives after the invoice closed pays it too, without restarting the\nsubscription. `invoice.payment_failed`: an automatic charge of the saved\ncard was declined; `lastDecline` says how, `nextAttemptAt` when the next\nretry runs (absent: none), and the customer can still pay on `url`.\n`invoice.uncollectible`: its window passed unpaid.\n\nThe body's `type` and the `Webhook-Event` header are `invoice.uncollectible`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "invoice.uncollectible"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.InvoiceEvent"
               }
             }
           }
@@ -2146,6 +4693,654 @@
           }
         }
       }
+    },
+    "refund.failed": {
+      "post": {
+        "summary": "refund.failed",
+        "description": "RefundEvent is the body of a refund webhook. `refund.succeeded`: the\npayer got the money back and it left your balance. `refund.failed`: the\nprovider could not pay it back; the held amount is back in your available\nbalance. `refund.rejected`: our staff turned the request down\n(`rejectionReason` says why); nothing moved. Every refund sends one of\nthem when it ends, including those our staff started and those the\nprovider made outside our platform, in its own dashboard. A refund that\nsent `refund.failed` sends `refund.succeeded` as well if the provider later\nreports it paid; the amount the available balance does not cover is then\nowed to us and netted from your next settlements.\n\nThe body's `type` and the `Webhook-Event` header are `refund.failed`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "refund.failed"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.payment.v1.RefundEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "refund.rejected": {
+      "post": {
+        "summary": "refund.rejected",
+        "description": "RefundEvent is the body of a refund webhook. `refund.succeeded`: the\npayer got the money back and it left your balance. `refund.failed`: the\nprovider could not pay it back; the held amount is back in your available\nbalance. `refund.rejected`: our staff turned the request down\n(`rejectionReason` says why); nothing moved. Every refund sends one of\nthem when it ends, including those our staff started and those the\nprovider made outside our platform, in its own dashboard. A refund that\nsent `refund.failed` sends `refund.succeeded` as well if the provider later\nreports it paid; the amount the available balance does not cover is then\nowed to us and netted from your next settlements.\n\nThe body's `type` and the `Webhook-Event` header are `refund.rejected`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "refund.rejected"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.payment.v1.RefundEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "refund.succeeded": {
+      "post": {
+        "summary": "refund.succeeded",
+        "description": "RefundEvent is the body of a refund webhook. `refund.succeeded`: the\npayer got the money back and it left your balance. `refund.failed`: the\nprovider could not pay it back; the held amount is back in your available\nbalance. `refund.rejected`: our staff turned the request down\n(`rejectionReason` says why); nothing moved. Every refund sends one of\nthem when it ends, including those our staff started and those the\nprovider made outside our platform, in its own dashboard. A refund that\nsent `refund.failed` sends `refund.succeeded` as well if the provider later\nreports it paid; the amount the available balance does not cover is then\nowed to us and netted from your next settlements.\n\nThe body's `type` and the `Webhook-Event` header are `refund.succeeded`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "refund.succeeded"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.payment.v1.RefundEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "subscription.activated": {
+      "post": {
+        "summary": "subscription.activated",
+        "description": "SubscriptionEvent is the body of a subscription webhook.\n`subscription.activated`: its first invoice, or the one it was behind\non, was paid; grant access. `subscription.past_due`: an automatic charge\nof its newest invoice was declined and that invoice is still payable;\nwarn the customer, and keep access as your policy says.\n`subscription.canceled`: it ended, by your\ncancel, at the period's end, by your retry policy after an invoice\nlapsed, or because its customer was erased; revoke access.\n`subscription.unpaid`: an invoice lapsed and your retry policy keeps it,\nbilling nothing more; revoke access.\n\nThe body's `type` and the `Webhook-Event` header are `subscription.activated`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "subscription.activated"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.SubscriptionEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "subscription.canceled": {
+      "post": {
+        "summary": "subscription.canceled",
+        "description": "SubscriptionEvent is the body of a subscription webhook.\n`subscription.activated`: its first invoice, or the one it was behind\non, was paid; grant access. `subscription.past_due`: an automatic charge\nof its newest invoice was declined and that invoice is still payable;\nwarn the customer, and keep access as your policy says.\n`subscription.canceled`: it ended, by your\ncancel, at the period's end, by your retry policy after an invoice\nlapsed, or because its customer was erased; revoke access.\n`subscription.unpaid`: an invoice lapsed and your retry policy keeps it,\nbilling nothing more; revoke access.\n\nThe body's `type` and the `Webhook-Event` header are `subscription.canceled`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "subscription.canceled"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.SubscriptionEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "subscription.past_due": {
+      "post": {
+        "summary": "subscription.past_due",
+        "description": "SubscriptionEvent is the body of a subscription webhook.\n`subscription.activated`: its first invoice, or the one it was behind\non, was paid; grant access. `subscription.past_due`: an automatic charge\nof its newest invoice was declined and that invoice is still payable;\nwarn the customer, and keep access as your policy says.\n`subscription.canceled`: it ended, by your\ncancel, at the period's end, by your retry policy after an invoice\nlapsed, or because its customer was erased; revoke access.\n`subscription.unpaid`: an invoice lapsed and your retry policy keeps it,\nbilling nothing more; revoke access.\n\nThe body's `type` and the `Webhook-Event` header are `subscription.past_due`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "subscription.past_due"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.SubscriptionEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "subscription.unpaid": {
+      "post": {
+        "summary": "subscription.unpaid",
+        "description": "SubscriptionEvent is the body of a subscription webhook.\n`subscription.activated`: its first invoice, or the one it was behind\non, was paid; grant access. `subscription.past_due`: an automatic charge\nof its newest invoice was declined and that invoice is still payable;\nwarn the customer, and keep access as your policy says.\n`subscription.canceled`: it ended, by your\ncancel, at the period's end, by your retry policy after an invoice\nlapsed, or because its customer was erased; revoke access.\n`subscription.unpaid`: an invoice lapsed and your retry policy keeps it,\nbilling nothing more; revoke access.\n\nThe body's `type` and the `Webhook-Event` header are `subscription.unpaid`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "subscription.unpaid"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.billing.v1.SubscriptionEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "webhook.signature_check": {
+      "post": {
+        "summary": "webhook.signature_check",
+        "description": "WebhookTestEvent is the body of `webhook.test`: a member pressed Send\ntest event on this endpoint in the dashboard. It goes to that endpoint\nonly, is tried once, and moves nothing; you cannot subscribe to it. Answer\nit with a `2xx`, as every event you do not handle.\n\n`webhook.signature_check` has the same body, but its `Webhook-Signature`\nis made with a throwaway secret, never your endpoint's: a member pressed\nCheck signature verification. Your endpoint must refuse it with a `4xx`,\nas it refuses every request whose signature does not match; that refusal\nis what the go-live checklist looks for.\n\nThe body's `type` and the `Webhook-Event` header are `webhook.signature_check`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "webhook.signature_check"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.webhook.v1.WebhookTestEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "webhook.test": {
+      "post": {
+        "summary": "webhook.test",
+        "description": "WebhookTestEvent is the body of `webhook.test`: a member pressed Send\ntest event on this endpoint in the dashboard. It goes to that endpoint\nonly, is tried once, and moves nothing; you cannot subscribe to it. Answer\nit with a `2xx`, as every event you do not handle.\n\n`webhook.signature_check` has the same body, but its `Webhook-Signature`\nis made with a throwaway secret, never your endpoint's: a member pressed\nCheck signature verification. Your endpoint must refuse it with a `4xx`,\nas it refuses every request whose signature does not match; that refusal\nis what the go-live checklist looks for.\n\nThe body's `type` and the `Webhook-Event` header are `webhook.test`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "webhook.test"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.webhook.v1.WebhookTestEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2229,6 +5424,155 @@
           "id"
         ]
       },
+      "merchant.balance.v1.Balance": {
+        "type": "object",
+        "description": "Balance is a project's money in IDR, each part as the ledger holds it\n(FIN-004).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"balance\"."
+          },
+          "available": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the project may pay out now. A requested payout has already left\nit."
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Paid money not in the available balance yet: `processing` plus the\nmoney whose settlement has finished and that becomes available at its\nrelease time (the earliest is `nextSettlementAt`)."
+          },
+          "reserved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What requested payouts hold until they are sent or released."
+          },
+          "nextSettlementAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the next part of `pending` becomes available: the earliest\nrelease time of money whose settlement has finished. Null while none\nhas one, including while all of `pending` is still `processing`."
+          },
+          "crypto": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.balance.v1.CryptoBalance"
+            },
+            "description": "The project's crypto balances, one per coin it holds, each in the coin\nit was paid in. Empty when it holds none."
+          },
+          "processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The part of `pending` whose settlement by the payment channel the\npayer used (QRIS, virtual account, e-wallet, card) is still in\nprogress. It has no release date yet; it gets one once the settlement\nfinishes."
+          },
+          "pendingIsCeiling": {
+            "type": "boolean",
+            "description": "True while `pending` is the most that can become available rather\nthan a fixed amount: part of it is from payments charged in another\ncurrency, credited at the lower of the quoted exchange rate and the\nrate when the money is released."
+          }
+        },
+        "required": [
+          "object",
+          "available",
+          "pending",
+          "reserved",
+          "nextSettlementAt",
+          "crypto",
+          "processing",
+          "pendingIsCeiling"
+        ]
+      },
+      "merchant.balance.v1.BalanceTransaction": {
+        "type": "object",
+        "description": "BalanceTransaction is one movement of a project's available money.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The transaction's id (`txn_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"balance_transaction\"."
+          },
+          "type": {
+            "type": "string",
+            "description": "What moved the money: `settlement` (paid payments settled in),\n`payout` (a payout reserved it), `reversal` (a movement undone, such as\na payout released), `dispute_hold`, `dispute_release`, `dispute_loss`,\n`transfer`, `payment`, `refund`, `conversion` (a crypto balance held\nfor or sold in a conversion to IDR), `test_funds` (Sandbox test funds\ncredited), `topup` (a bank transfer credited once staff checked it) or\n`adjustment`. Show a type you do not know as a plain movement: types\nare added, never renamed."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The amount, signed: positive in, negative out."
+          },
+          "balanceAfter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The available balance this movement left."
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "The public id of the object behind the movement when it has one: a\npayout (`po_…`), a dispute (`dsp_…`) or, for a `settlement`, the\nsettlement run (`stl_…`). A `reversal` names the object of the\nmovement it undid when that movement had one. \"\" when it has none."
+          },
+          "description": {
+            "type": "string",
+            "description": "A short English description of the movement."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the movement was booked."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "type",
+          "amount",
+          "balanceAfter",
+          "sourceId",
+          "description",
+          "createdAt"
+        ]
+      },
       "merchant.balance.v1.CreateTestFundsRequest": {
         "type": "object",
         "description": "CreateTestFundsRequest is the amount to credit.",
@@ -2242,6 +5586,69 @@
           "amount"
         ],
         "additionalProperties": false
+      },
+      "merchant.balance.v1.CryptoBalance": {
+        "type": "object",
+        "description": "CryptoBalance is the project's balance in one coin.",
+        "properties": {
+          "available": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What may be converted now, in the coin."
+          },
+          "reserved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What conversions in progress hold, in the coin."
+          }
+        },
+        "required": [
+          "available",
+          "reserved"
+        ]
+      },
+      "merchant.balance.v1.ListBalanceTransactionsResponse": {
+        "type": "object",
+        "description": "ListBalanceTransactionsResponse is a page of balance transactions\n(API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.balance.v1.BalanceTransaction"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
       },
       "merchant.balance.v1.TestFunds": {
         "type": "object",
@@ -2282,10 +5689,819 @@
           "createdAt"
         ]
       },
+      "merchant.billing.v1.CreateCustomerRequest": {
+        "type": "object",
+        "description": "CreateCustomerRequest is the customer to create.",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Your own id for the customer (a student or member number): at most 100\ncharacters, unique in the project. Omit it for none."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "The customer's name, at most 255 characters. Omit it for none."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 1,
+            "description": "Where we email invoices and payment notices: one email address."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 21,
+            "description": "The customer's phone: 6 to 20 digits with an optional leading `+`.\nOmit it for none."
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "merchant.billing.v1.CreatePlanRequest": {
+        "type": "object",
+        "description": "CreatePlanRequest is the plan to create.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "description": "What the payer sees they subscribe to: 1 to 120 characters once the\nspaces around it are trimmed, no control characters."
+          },
+          "amount": {
+            "$ref": "#/components/schemas/type.v1.MoneyInput",
+            "description": "What the payer pays every period: a positive IDR amount with at most 2\ndecimals. A card renewal is charged in USD at the day's rate."
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "The unit of one period: day, week, month or year."
+          },
+          "intervalCount": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many units one period holds, so that a period is 1 day to 1 year\n(every 3 months is month and 3). 0 or omitted means 1."
+          },
+          "trialDays": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 90,
+            "description": "Days a new subscription is free before its first charge, 0 to 90. 0 or\nomitted charges at once."
+          }
+        },
+        "required": [
+          "name",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "merchant.billing.v1.CreateSubscriptionRequest": {
+        "type": "object",
+        "description": "CreateSubscriptionRequest is the subscription to start.",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "pattern": "^cus_[0-9a-f-]{36}$",
+            "description": "The customer to bill (`cus_…`), of your project."
+          },
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[0-9a-f-]{36}$",
+            "description": "The plan to bill on (`plan_…`), of your project and active."
+          },
+          "collectionMode": {
+            "type": "string",
+            "enum": [
+              "send_invoice",
+              "charge_automatically"
+            ],
+            "description": "How each invoice is paid: `send_invoice`, the customer pays its pay\nlink with any method your checkout offers. `charge_automatically`\n(a saved card) is not available yet."
+          }
+        },
+        "additionalProperties": false
+      },
+      "merchant.billing.v1.Customer": {
+        "type": "object",
+        "description": "Customer is a payer you bill on a schedule. Once the customer's data is\nerased on request (personal data law), `name`, `email` and `phone` are \"\"\nand `erasedAt` says when.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The customer's id (`cus_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"customer\"."
+          },
+          "reference": {
+            "type": "string",
+            "description": "Your own id for the customer; \"\" when none."
+          },
+          "name": {
+            "type": "string",
+            "description": "The customer's name; \"\" when none or erased."
+          },
+          "email": {
+            "type": "string",
+            "description": "Where we email invoices; \"\" once erased."
+          },
+          "phone": {
+            "type": "string",
+            "description": "The customer's phone; \"\" when none or erased."
+          },
+          "erasedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the customer's data was erased; `null` when it was not."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the customer was created."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the customer last changed."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "reference",
+          "name",
+          "email",
+          "phone",
+          "erasedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "merchant.billing.v1.Invoice": {
+        "type": "object",
+        "description": "Invoice is a subscription's bill for one period.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The invoice's id (`inv_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"invoice\"."
+          },
+          "subscriptionId": {
+            "type": "string",
+            "description": "The subscription billed (`sub_…`)."
+          },
+          "paymentId": {
+            "type": "string",
+            "description": "The payment that pays it (`pay_…`)."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the period costs, as the plan priced it when the invoice was cut."
+          },
+          "status": {
+            "type": "string",
+            "description": "`open` until it is paid (`paid`), voided with a canceled subscription\n(`void`), or given up on after the last retry (`uncollectible`)."
+          },
+          "periodStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the period it bills starts."
+          },
+          "periodEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the period it bills ends."
+          },
+          "closesAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When its pay link stops taking payments."
+          },
+          "url": {
+            "type": "string",
+            "description": "The page where the customer pays it, while it is `open`; \"\" after."
+          },
+          "attemptCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many times we have asked for it, the first included."
+          },
+          "nextAttemptAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When we ask again; `null` when no retry is planned."
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was paid; `null` until then."
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it stopped taking payments unpaid; `null` while open or once paid."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the invoice was cut."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the invoice last changed."
+          },
+          "lastDecline": {
+            "type": "string",
+            "description": "How the last automatic charge of the saved card was declined: `soft`\n(it is retried on `nextAttemptAt`), `hard` (the card will not pass\nagain), `action_required` (the bank wants the customer present: they\npay on `url`). \"\" before any decline, and for a decline the bank gave\nno reason for. Accept a value you do not know yet."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "subscriptionId",
+          "paymentId",
+          "amount",
+          "status",
+          "periodStart",
+          "periodEnd",
+          "closesAt",
+          "url",
+          "attemptCount",
+          "nextAttemptAt",
+          "paidAt",
+          "closedAt",
+          "createdAt",
+          "updatedAt",
+          "lastDecline"
+        ]
+      },
+      "merchant.billing.v1.InvoiceEvent": {
+        "type": "object",
+        "description": "InvoiceEvent is the body of an invoice webhook. `invoice.created`: a\nperiod's invoice was cut, and `url` is the page the customer pays it on.\n`invoice.paid`: its payment captured; grant or keep access. A payment\nthat arrives after the invoice closed pays it too, without restarting the\nsubscription. `invoice.payment_failed`: an automatic charge of the saved\ncard was declined; `lastDecline` says how, `nextAttemptAt` when the next\nretry runs (absent: none), and the customer can still pay on `url`.\n`invoice.uncollectible`: its window passed unpaid.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The event's id (`evt_…`), also sent as `Webhook-Id`: the same on every\ntry. Store events under it, once: one can arrive twice."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"event\"."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invoice.created",
+                  "invoice.paid",
+                  "invoice.payment_failed",
+                  "invoice.uncollectible"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "What happened, as `Webhook-Event` names it."
+          },
+          "apiVersion": {
+            "type": "string",
+            "description": "The API version `data.object` is written in (\"v1\")."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the event was written."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "test"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "live from the production API (`sk_live_` keys), test from the sandbox\n(`sk_test_` keys). Accept a value you do not know yet."
+          },
+          "resourceVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Orders the events of one object: drop an event whose resourceVersion is\nolder than the one you hold. A JSON number, not a string."
+          },
+          "data": {
+            "$ref": "#/components/schemas/merchant.billing.v1.InvoiceEvent.Data",
+            "description": "What the event is about."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "type",
+          "apiVersion",
+          "createdAt",
+          "mode",
+          "resourceVersion",
+          "data"
+        ]
+      },
+      "merchant.billing.v1.InvoiceEvent.Data": {
+        "type": "object",
+        "description": "Data holds the object the event is about.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/merchant.billing.v1.Invoice",
+            "description": "The invoice as `GET /invoices/{id}` answered when the event was\nwritten."
+          }
+        },
+        "required": [
+          "object"
+        ]
+      },
+      "merchant.billing.v1.ListCustomersResponse": {
+        "type": "object",
+        "description": "ListCustomersResponse is a page of customers (API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.billing.v1.Customer"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.billing.v1.ListInvoicesResponse": {
+        "type": "object",
+        "description": "ListInvoicesResponse is a page of invoices (API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.billing.v1.Invoice"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.billing.v1.ListPlansResponse": {
+        "type": "object",
+        "description": "ListPlansResponse is a page of plans (API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.billing.v1.Plan"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.billing.v1.ListSubscriptionsResponse": {
+        "type": "object",
+        "description": "ListSubscriptionsResponse is a page of subscriptions (API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.billing.v1.Subscription"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.billing.v1.Plan": {
+        "type": "object",
+        "description": "Plan is a price and how often it renews.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The plan's id (`plan_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"subscription_plan\"."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the payer sees they subscribe to."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the payer pays every period."
+          },
+          "interval": {
+            "type": "string",
+            "description": "The unit of one period: day, week, month or year."
+          },
+          "intervalCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many units one period holds."
+          },
+          "trialDays": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Days a new subscription is free before its first charge."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "archived"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "active: takes new subscriptions. archived: takes none; the\nsubscriptions on it keep renewing. Accept a value you do not know yet."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the plan was created."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the plan last changed."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "amount",
+          "interval",
+          "intervalCount",
+          "trialDays",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "merchant.billing.v1.Subscription": {
+        "type": "object",
+        "description": "Subscription is a customer billed on a plan's schedule.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The subscription's id (`sub_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"subscription\"."
+          },
+          "customerId": {
+            "type": "string",
+            "description": "The customer billed (`cus_…`)."
+          },
+          "planId": {
+            "type": "string",
+            "description": "The plan billed on (`plan_…`)."
+          },
+          "collectionMode": {
+            "type": "string",
+            "description": "How each invoice is paid: `send_invoice` or `charge_automatically`."
+          },
+          "status": {
+            "type": "string",
+            "description": "`incomplete` until the first invoice is paid, `incomplete_expired`\nwhen it never was, `trialing`, `active`, `past_due` while an invoice\nis being retried, `unpaid`, or `canceled`."
+          },
+          "trialEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the trial ends; `null` without one."
+          },
+          "currentPeriodStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the current period started: the trial's start during a trial,\nthen the start of the last period paid for; `null` until the first\ninvoice is paid."
+          },
+          "currentPeriodEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the current period ends and the next invoice is cut: the trial's\nend during a trial; `null` until the first invoice is paid."
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean",
+            "description": "Whether the subscription ends when the current period does."
+          },
+          "cancelRequestedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a cancel was asked for; `null` if none was."
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the subscription ended; `null` while it runs."
+          },
+          "latestInvoice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.billing.v1.Invoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The invoice the create cut, with the `url` to send the customer;\n`null` during a trial and on every other read: list the invoices for\nthe rest."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the subscription was created."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the subscription last changed."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "customerId",
+          "planId",
+          "collectionMode",
+          "status",
+          "trialEnd",
+          "currentPeriodStart",
+          "currentPeriodEnd",
+          "cancelAtPeriodEnd",
+          "cancelRequestedAt",
+          "endedAt",
+          "latestInvoice",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "merchant.billing.v1.SubscriptionEvent": {
+        "type": "object",
+        "description": "SubscriptionEvent is the body of a subscription webhook.\n`subscription.activated`: its first invoice, or the one it was behind\non, was paid; grant access. `subscription.past_due`: an automatic charge\nof its newest invoice was declined and that invoice is still payable;\nwarn the customer, and keep access as your policy says.\n`subscription.canceled`: it ended, by your\ncancel, at the period's end, by your retry policy after an invoice\nlapsed, or because its customer was erased; revoke access.\n`subscription.unpaid`: an invoice lapsed and your retry policy keeps it,\nbilling nothing more; revoke access.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The event's id (`evt_…`), also sent as `Webhook-Id`: the same on every\ntry. Store events under it, once: one can arrive twice."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"event\"."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "subscription.activated",
+                  "subscription.past_due",
+                  "subscription.canceled",
+                  "subscription.unpaid"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "What happened, as `Webhook-Event` names it."
+          },
+          "apiVersion": {
+            "type": "string",
+            "description": "The API version `data.object` is written in (\"v1\")."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the event was written."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "test"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "live from the production API (`sk_live_` keys), test from the sandbox\n(`sk_test_` keys). Accept a value you do not know yet."
+          },
+          "resourceVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Orders the events of one object: drop an event whose resourceVersion is\nolder than the one you hold. A JSON number, not a string."
+          },
+          "data": {
+            "$ref": "#/components/schemas/merchant.billing.v1.SubscriptionEvent.Data",
+            "description": "What the event is about."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "type",
+          "apiVersion",
+          "createdAt",
+          "mode",
+          "resourceVersion",
+          "data"
+        ]
+      },
+      "merchant.billing.v1.SubscriptionEvent.Data": {
+        "type": "object",
+        "description": "Data holds the object the event is about.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/merchant.billing.v1.Subscription",
+            "description": "The subscription as `GET /subscriptions/{id}` answered when the event\nwas written."
+          }
+        },
+        "required": [
+          "object"
+        ]
+      },
       "merchant.payment.v1.CardMethod": {
         "type": "object",
-        "description": "CardMethod is a card paid on the provider's page. It has no detail yet;\nfields arrive by addition.",
-        "properties": {}
+        "description": "CardMethod is a card paid on the provider's page. Fields arrive by\naddition.",
+        "properties": {
+          "wallet": {
+            "type": "string",
+            "description": "The wallet the card was paid from: apple_pay, google_pay or link. `\"\"`\nfor a card the payer typed in, and until the provider has captured the\ncharge: it names the wallet with the capture. Accept a value you do not\nknow yet."
+          }
+        },
+        "required": [
+          "wallet"
+        ]
       },
       "merchant.payment.v1.CreatePaymentLinkRequest": {
         "type": "object",
@@ -2792,6 +7008,99 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/merchant.payment.v1.PaymentLink"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.payment.v1.ListPaymentsResponse": {
+        "type": "object",
+        "description": "ListPaymentsResponse is a page of payments (API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.Payment"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.payment.v1.ListRefundsResponse": {
+        "type": "object",
+        "description": "ListRefundsResponse is a page of refunds.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.Refund"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.payment.v1.ListSettlementsResponse": {
+        "type": "object",
+        "description": "ListSettlementsResponse is a page of settlement runs (API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.SettlementRun"
             },
             "description": "The page, newest first."
           },
@@ -3526,6 +7835,48 @@
           "platformFee"
         ]
       },
+      "merchant.payment.v1.PaymentLinkPlatformFee": {
+        "type": "object",
+        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A fixed fee in the link's currency, positive, at most 2 decimals."
+          },
+          "rate": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "A share of the price as a decimal string (\"0.025\" is 2.5%), above 0 and\nat most \"0.10\"."
+          }
+        },
+        "required": [
+          "amount",
+          "rate"
+        ]
+      },
+      "merchant.payment.v1.PaymentLinkPlatformFeeInput": {
+        "type": "object",
+        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/type.v1.MoneyInput",
+            "description": "A fixed fee in the link's currency, positive, at most 2 decimals."
+          },
+          "rate": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "A share of the price as a decimal string (\"0.025\" is 2.5%), above 0 and\nat most \"0.10\"."
+          }
+        },
+        "additionalProperties": false
+      },
       "merchant.payment.v1.PaymentMethod": {
         "type": "object",
         "description": "PaymentMethod is how an attempt is paid. `type` names the method;\nexactly the sub-object of that name is set when it has one, every other\none is `null`.",
@@ -3541,14 +7892,16 @@
                   "card",
                   "bank_transfer",
                   "crypto",
-                  "paypal"
+                  "paypal",
+                  "wallet_abroad",
+                  "qr_abroad"
                 ]
               },
               {
                 "type": "string"
               }
             ],
-            "description": "va, qris, ewallet, card, bank_transfer, crypto or paypal. Accept a value\nyou do not know yet."
+            "description": "va, qris, ewallet, card, bank_transfer, crypto, paypal, wallet_abroad or qr_abroad. Accept a value\nyou do not know yet."
           },
           "instrument": {
             "type": "string",
@@ -3613,6 +7966,199 @@
         "description": "QrisMethod is a QRIS code any Indonesian banking or e-wallet app pays.\nIt has no detail yet; fields arrive by addition.",
         "properties": {}
       },
+      "merchant.payment.v1.Refund": {
+        "type": "object",
+        "description": "Refund is one payment's full refund and where it stands.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The refund's id (`rfd_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"refund\"."
+          },
+          "payment": {
+            "type": "string",
+            "description": "The refunded payment's id (`pay_…`)."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The payment's price, in its currency: the payment's whole amount. What\nthe payer gets back and what leaves your balance is `charge`."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "requested_by_customer",
+                  "duplicate",
+                  "fraudulent",
+                  "vendor_initiated"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "requested_by_customer, duplicate, fraudulent, or vendor_initiated (made\nin the payment provider's dashboard). Accept a value you do not know\nyet."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "processing",
+                  "succeeded",
+                  "failed",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "pending: waiting for our review. processing: approved, the provider is\npaying it back. succeeded, failed, or rejected after review. Accept a\nvalue you do not know yet."
+          },
+          "rejectionReason": {
+            "type": "string",
+            "description": "Why we rejected it: not_eligible, refunded_elsewhere,\nsuspected_fraud, insufficient_information, requested_by_mistake or\nbalance_short;\n\"\" unless rejected. Accept a value you do not know yet."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was requested."
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it ended (succeeded, failed or rejected); `null` until then. A refund\nthe provider paid after we failed it keeps the time it failed."
+          },
+          "charge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the payer gets back: everything the payer paid, a fee they bore\nincluded, less the unique code that stays with us, in the currency they\nwere charged in. Larger than `amount` when the payer bore a fee. What\nleaves your balance is this plus the payment method's refund fee (and, for\na payment charged in another currency, the exchange estimate); the\nrefund's activity row `net` shows that debit once it succeeds."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "payment",
+          "amount",
+          "reason",
+          "status",
+          "rejectionReason",
+          "createdAt",
+          "resolvedAt",
+          "charge"
+        ]
+      },
+      "merchant.payment.v1.RefundEvent": {
+        "type": "object",
+        "description": "RefundEvent is the body of a refund webhook. `refund.succeeded`: the\npayer got the money back and it left your balance. `refund.failed`: the\nprovider could not pay it back; the held amount is back in your available\nbalance. `refund.rejected`: our staff turned the request down\n(`rejectionReason` says why); nothing moved. Every refund sends one of\nthem when it ends, including those our staff started and those the\nprovider made outside our platform, in its own dashboard. A refund that\nsent `refund.failed` sends `refund.succeeded` as well if the provider later\nreports it paid; the amount the available balance does not cover is then\nowed to us and netted from your next settlements.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The event's id (`evt_…`), also sent as `Webhook-Id`: the same on every\ntry. Store events under it, once: one can arrive twice."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"event\"."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "refund.succeeded",
+                  "refund.failed",
+                  "refund.rejected"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "What happened, as `Webhook-Event` names it."
+          },
+          "apiVersion": {
+            "type": "string",
+            "description": "The API version `data.object` is written in (\"v1\")."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the event was written."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "test"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "live from the production API (`sk_live_` keys), test from the sandbox\n(`sk_test_` keys). Accept a value you do not know yet."
+          },
+          "resourceVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Orders the events of one object: drop an event whose resourceVersion is\nolder than the one you hold. A JSON number, not a string."
+          },
+          "data": {
+            "$ref": "#/components/schemas/merchant.payment.v1.RefundEvent.Data",
+            "description": "What the event is about."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "type",
+          "apiVersion",
+          "createdAt",
+          "mode",
+          "resourceVersion",
+          "data"
+        ]
+      },
+      "merchant.payment.v1.RefundEvent.Data": {
+        "type": "object",
+        "description": "Data holds the object the event is about.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/merchant.payment.v1.Refund",
+            "description": "The refund as `GET /refunds/{id}` answered when the event was written."
+          }
+        },
+        "required": [
+          "object"
+        ]
+      },
       "merchant.payment.v1.Settlement": {
         "type": "object",
         "description": "Settlement is when a paid payment's money becomes your available balance.",
@@ -3622,6 +8168,7 @@
               {
                 "type": "string",
                 "enum": [
+                  "processing",
                   "pending",
                   "settled"
                 ]
@@ -3630,7 +8177,7 @@
                 "type": "string"
               }
             ],
-            "description": "pending: waiting for `dueAt`. settled: in your available balance. An\nopen dispute may hold the money past `dueAt`."
+            "description": "processing: the payment channel the payer used is still settling it, so\nit has no `dueAt` yet. pending: settled, waiting for `dueAt`. settled:\nin your available balance. An open dispute may hold the money past `dueAt`."
           },
           "dueAt": {
             "type": [
@@ -3638,7 +8185,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "When the money is due to settle."
+            "description": "When the money becomes available; `null` while `processing`."
           },
           "settledAt": {
             "type": [
@@ -3653,6 +8200,104 @@
           "status",
           "dueAt",
           "settledAt"
+        ]
+      },
+      "merchant.payment.v1.SettlementRun": {
+        "type": "object",
+        "description": "SettlementRun is one business day's settlement of the project's paid\npayments.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The run's id (`stl_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"settlement\"."
+          },
+          "businessDate": {
+            "type": "string",
+            "description": "The business day the run settled, YYYY-MM-DD in the business time\nzone."
+          },
+          "paymentCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many payments the run settled."
+          },
+          "gross": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What those payments captured."
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What was taken off them before the net: the platform's fee and its tax\nand, on a payment charged in another currency, the provider's fee and\nthe conversion cost the merchant bears."
+          },
+          "net": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What reached the available balance."
+          },
+          "disputed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the run held back for open disputes; `0.00` when it held nothing."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the run was written."
+          },
+          "fxAdjustment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a fallen exchange rate took off the run's payments charged in\nanother currency: such a payment's quoted rate is the most it is\ncredited at, and it is valued again when its money is released. `net`\nis already less this amount. `0.00` when no rate fell."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "businessDate",
+          "paymentCount",
+          "gross",
+          "fees",
+          "net",
+          "disputed",
+          "createdAt",
+          "fxAdjustment"
         ]
       },
       "merchant.payment.v1.VaMethod": {
@@ -3825,6 +8470,37 @@
         "required": [
           "type",
           "amount"
+        ]
+      },
+      "merchant.payout.v1.ListPayoutsResponse": {
+        "type": "object",
+        "description": "ListPayoutsResponse is a page of payouts (API-001 §4.4).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payout.v1.Payout"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
         ]
       },
       "merchant.payout.v1.Payout": {
@@ -4070,17 +8746,135 @@
           "object"
         ]
       },
-      "type.v1.DisplayQr": {
+      "merchant.webhook.v1.WebhookEndpoint": {
         "type": "object",
-        "description": "DisplayQr is a QR code the payer scans with a banking or e-wallet app.",
+        "description": "WebhookEndpoint is the endpoint a test event was sent to. Endpoints are\nmanaged in the dashboard; the API has no route for them, so this is only\nthe `data.object` of a `webhook.test` or `webhook.signature_check` event.\nIt never carries the\nsigning secret.",
         "properties": {
-          "data": {
+          "id": {
             "type": "string",
-            "description": "The QR payload (EMVCo QRIS string). Render it as a QR code; never\nchange it."
+            "description": "The endpoint's id (`whe_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"webhook_endpoint\"."
+          },
+          "url": {
+            "type": "string",
+            "description": "Where events are sent."
           }
         },
         "required": [
+          "id",
+          "object",
+          "url"
+        ]
+      },
+      "merchant.webhook.v1.WebhookTestEvent": {
+        "type": "object",
+        "description": "WebhookTestEvent is the body of `webhook.test`: a member pressed Send\ntest event on this endpoint in the dashboard. It goes to that endpoint\nonly, is tried once, and moves nothing; you cannot subscribe to it. Answer\nit with a `2xx`, as every event you do not handle.\n\n`webhook.signature_check` has the same body, but its `Webhook-Signature`\nis made with a throwaway secret, never your endpoint's: a member pressed\nCheck signature verification. Your endpoint must refuse it with a `4xx`,\nas it refuses every request whose signature does not match; that refusal\nis what the go-live checklist looks for.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The event's id (`evt_…`), also sent as `Webhook-Id`: a new one on every\npress, the same on every try of one press."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"event\"."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "webhook.test",
+                  "webhook.signature_check"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "\"webhook.test\" or \"webhook.signature_check\"."
+          },
+          "apiVersion": {
+            "type": "string",
+            "description": "The API version `data.object` is written in (\"v1\")."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the event was written."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "test"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "live from the production dashboard, test from the sandbox. Accept a\nvalue you do not know yet."
+          },
+          "resourceVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Orders the events of one object: a later press has a higher one. A JSON\nnumber, not a string."
+          },
+          "data": {
+            "$ref": "#/components/schemas/merchant.webhook.v1.WebhookTestEvent.Data",
+            "description": "What the event is about."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "type",
+          "apiVersion",
+          "createdAt",
+          "mode",
+          "resourceVersion",
           "data"
+        ]
+      },
+      "merchant.webhook.v1.WebhookTestEvent.Data": {
+        "type": "object",
+        "description": "Data holds the object the event is about.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/merchant.webhook.v1.WebhookEndpoint",
+            "description": "The endpoint the event was sent to."
+          }
+        },
+        "required": [
+          "object"
+        ]
+      },
+      "type.v1.DisplayQr": {
+        "type": "object",
+        "description": "DisplayQr is a QR code the payer scans with a banking or e-wallet app.\nEither `data` is set, or the provider draws the code itself and only\n`imageUrl` is.",
+        "properties": {
+          "data": {
+            "type": "string",
+            "description": "The QR payload (EMVCo QRIS string). Render it as a QR code; never\nchange it. \"\" when the provider gives the code only as an image."
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "An https URL of the QR code as an image the provider drew (UPI), for a\ncode with no `data`; show it as it is. \"\" otherwise."
+          },
+          "instructionsUrl": {
+            "type": "string",
+            "description": "An https URL of the provider's own page showing the same code and how\nto pay it, for a payer who cannot scan this screen; \"\" when the\nprovider has none."
+          }
+        },
+        "required": [
+          "data",
+          "imageUrl",
+          "instructionsUrl"
         ]
       },
       "type.v1.DisplayVa": {
@@ -4273,48 +9067,6 @@
         "required": [
           "url"
         ]
-      },
-      "merchant.payment.v1.PaymentLinkPlatformFee": {
-        "type": "object",
-        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/type.v1.Money"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A fixed fee in the link's currency, positive, at most 2 decimals."
-          },
-          "rate": {
-            "type": "string",
-            "maxLength": 16,
-            "description": "A share of the price as a decimal string (\"0.025\" is 2.5%), above 0 and\nat most \"0.10\"."
-          }
-        },
-        "required": [
-          "amount",
-          "rate"
-        ]
-      },
-      "merchant.payment.v1.PaymentLinkPlatformFeeInput": {
-        "type": "object",
-        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
-        "properties": {
-          "amount": {
-            "$ref": "#/components/schemas/type.v1.MoneyInput",
-            "description": "A fixed fee in the link's currency, positive, at most 2 decimals."
-          },
-          "rate": {
-            "type": "string",
-            "maxLength": 16,
-            "description": "A share of the price as a decimal string (\"0.025\" is 2.5%), above 0 and\nat most \"0.10\"."
-          }
-        },
-        "additionalProperties": false
       }
     },
     "responses": {

@@ -12,7 +12,10 @@ use Zeny\Generated\MerchantV1;
  *
  * @phpstan-import-type Money from MerchantV1
  * @phpstan-import-type CreatePaymentParams from MerchantV1
- * @phpstan-import-type ZenyEvent from MerchantV1
+ * @phpstan-import-type S_merchant_payment_v1_PaymentEvent from MerchantV1
+ * @phpstan-import-type S_merchant_payment_v1_RefundEvent from MerchantV1
+ * @phpstan-import-type S_merchant_billing_v1_InvoiceEvent from MerchantV1
+ * @phpstan-import-type S_merchant_billing_v1_SubscriptionEvent from MerchantV1
  * @phpstan-import-type ListDisputesParams from MerchantV1
  */
 final class TypedUsage
@@ -35,14 +38,33 @@ final class TypedUsage
         return $params['limit'] ?? 10;
     }
 
-    /** @param ZenyEvent $event */
-    public static function summary(array $event): string
+    /**
+     * Every event family alias must parse and expose its object. The combined
+     * ZenyEvent union is past what PHPStan keeps as shapes, so it is not
+     * narrowed here; the families are read one by one.
+     *
+     * @param  S_merchant_payment_v1_PaymentEvent  $event
+     */
+    public static function paymentEvent(array $event): string
     {
-        return match ($event['type']) {
-            'payment.paid', 'payment.expired' => $event['data']['object']['reference'],
-            'payment_attempt.failed' => $event['data']['object']['id'],
-            'payout.paid', 'payout.failed', 'payout.canceled', 'payout.rejected' => $event['data']['object']['reference'],
-            'dispute.opened', 'dispute.closed' => $event['data']['object']['payment'],
-        };
+        return $event['data']['object']['reference'];
+    }
+
+    /** @param S_merchant_payment_v1_RefundEvent $event */
+    public static function refundEvent(array $event): string
+    {
+        return $event['data']['object']['payment'];
+    }
+
+    /** @param S_merchant_billing_v1_InvoiceEvent $event */
+    public static function invoiceEvent(array $event): string
+    {
+        return $event['data']['object']['subscriptionId'];
+    }
+
+    /** @param S_merchant_billing_v1_SubscriptionEvent $event */
+    public static function subscriptionEvent(array $event): string
+    {
+        return $event['data']['object']['customerId'];
     }
 }
