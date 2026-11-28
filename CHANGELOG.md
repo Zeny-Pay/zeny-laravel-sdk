@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `paymentLinks()->create` takes `feeBearer` (`merchant` or `payer`) and `platformFee` (`amount` or `rate`), and the returned link carries both. Both are behind flags until go-live: while off, setting one fails with `InvalidRequestError` code `feature_unavailable`.
+
 ## 1.0.0
 
 - `Zeny` client for the Merchant API v1: payment links (create, retrieve, list, close, reopen, cancel), payments (create, retrieve, attempts), payouts (create, retrieve, cancel), disputes (list, retrieve) and Sandbox test funds.

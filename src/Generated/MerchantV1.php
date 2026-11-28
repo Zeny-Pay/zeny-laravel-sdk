@@ -44,6 +44,8 @@ namespace Zeny\Generated;
  *     maxPayments?: int,
  *     requiredPayerFields?: list<'name'|'email'|'phone'>,
  *     expiredRedirectUrl?: string,
+ *     feeBearer?: ''|'merchant'|'payer',
+ *     platformFee?: S_merchant_payment_v1_PaymentLinkPlatformFeeInput,
  * }
  * @phpstan-type S_merchant_payment_v1_CreatePaymentRequest array{
  *     reference: string,
@@ -137,6 +139,7 @@ namespace Zeny\Generated;
  *     createdAt: string|null,
  *     paidAt: string|null,
  *     expiresAt: string|null,
+ *     platformFee: S_type_v1_Money|null,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentAttempt array{
  *     id: string,
@@ -193,6 +196,16 @@ namespace Zeny\Generated;
  *     maxPayments: int,
  *     requiredPayerFields: list<string>,
  *     expiredRedirectUrl: string,
+ *     feeBearer: string,
+ *     platformFee: S_merchant_payment_v1_PaymentLinkPlatformFee|null,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkPlatformFee array{
+ *     amount: S_type_v1_Money|null,
+ *     rate: string,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkPlatformFeeInput array{
+ *     amount?: S_type_v1_MoneyInput,
+ *     rate?: string,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentMethod array{
  *     type: string,

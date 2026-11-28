@@ -26,6 +26,11 @@ interface PaymentLinkRepository
      * to 1 for a link per order: once paid, a new payment on it fails with
      * `ConflictError` code `payment_link_closed`.
      *
+     * `feeBearer` (`merchant` or `payer`) and `platformFee` (`['amount' => ...]`
+     * or `['rate' => '0.025']`) are behind flags until go-live: while one is
+     * off for your account, setting `payer` or a `platformFee` fails with
+     * `InvalidRequestError` code `feature_unavailable`.
+     *
      * @param  CreatePaymentLinkParams  $params
      * @return ZenyObject<PaymentLink>
      */

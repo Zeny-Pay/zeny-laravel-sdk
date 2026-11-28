@@ -51,6 +51,12 @@ test('a closed payment link is a ConflictError with code payment_link_closed', f
     expect([get_class($error), $error->code])->toBe([ConflictError::class, 'payment_link_closed']);
 });
 
+test('a payment link fee behind a flag is an InvalidRequestError with code feature_unavailable', function (): void {
+    $error = MapError::map(400, wire(['error' => ['type' => 'invalid_request', 'code' => 'feature_unavailable', 'message' => 'off']]), null);
+
+    expect([get_class($error), $error->code])->toBe([InvalidRequestError::class, 'feature_unavailable']);
+});
+
 test('an unknown type gives a plain ZenyError', function (): void {
     expect(get_class(MapError::map(400, errorBody('brand_new'), null)))->toBe(ZenyError::class);
 });
