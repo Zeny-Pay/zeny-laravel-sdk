@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - `paymentLinks()->create` takes `feeBearer` (`merchant` or `payer`) and `platformFee` (`amount` or `rate`), and the returned link carries both. Both are behind flags until go-live: while off, setting one fails with `InvalidRequestError` code `feature_unavailable`.
 - Contract snapshot refreshed. The generated types now cover balance, balance transactions, customers, invoices, plans, subscriptions, refunds and settlements, and `constructEvent` accepts the new webhook types: `refund.*`, `invoice.*`, `subscription.*` and `webhook.test`/`webhook.signature_check`. No client methods are added for these yet, and nothing existing is renamed or removed.
