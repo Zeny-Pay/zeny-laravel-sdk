@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - Shopify orders: the `zeny.shopify` middleware (`VerifyShopifyWebhook`) checks `X-Shopify-Hmac-Sha256`, and `ShopifyOrder::paymentLink` turns an `orders/create` payload into a single-use payment link with an idempotency key from the order id. New config `shopify_webhook_secret` (`SHOPIFY_WEBHOOK_SECRET`). This package only; the Node SDK has no equivalent.
 
