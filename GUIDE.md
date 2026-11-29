@@ -6,6 +6,7 @@ Everything past the quickstart: every option, every edge case. New here? Start w
 - [Custom checkout](#custom-checkout)
 - [Laravel setup](#laravel-setup)
 - [Webhooks](#webhooks)
+- [Shopify orders](#shopify-orders)
 - [Errors](#errors)
 - [Idempotency and retries](#idempotency-and-retries)
 - [Environments and `baseUrl`](#environments-and-baseurl)
@@ -112,6 +113,47 @@ $pdo->prepare('INSERT INTO webhook_events (id, type, payload) VALUES (?, ?, ?) O
 http_response_code(200);
 ```
 
+## Shopify orders
+
+Turn each Shopify order into a payment link. Shopify calls your route when an order is created, the SDK checks Shopify's signature, and you create one single-use link for the order total.
+
+Add your Shopify app's client secret to `.env`, then add the `zeny.shopify` middleware to the route:
+
+```
+SHOPIFY_WEBHOOK_SECRET=...
+```
+
+```php
+use App\Models\Order;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Route;
+use Zeny\Domain\RequestOptions;
+use Zeny\Domain\Shopify\ShopifyOrder;
+use Zeny\Laravel\Facades\Zeny;
+use Zeny\Laravel\Middleware\VerifyShopifyWebhook;
+
+// Point a Shopify `orders/create` webhook at this route.
+Route::post('/webhooks/shopify/orders', function (Request $request): Response {
+    $order = VerifyShopifyWebhook::order($request); // checked by the zeny.shopify middleware
+    $link = ShopifyOrder::paymentLink($order); // one single-use link for the order total
+
+    // The key comes from the order id, so Shopify redelivering the webhook returns the same link.
+    $created = Zeny::paymentLinks()->create($link['params'], new RequestOptions(idempotencyKey: $link['idempotencyKey']))->toArray();
+
+    Order::attachShopifyLink($link['orderId'], $created['id'], $created['url']); // pl_..., matched on the payment.paid webhook
+
+    return response()->noContent();
+})->middleware('zeny.shopify')->withoutMiddleware(ValidateCsrfToken::class);
+```
+
+- The middleware checks `X-Shopify-Hmac-Sha256` over the raw body. A bad or missing signature gets `401`, and a missing secret throws, so nothing is accepted by accident.
+- `ShopifyOrder::paymentLink` reads `id`, `name`, `total_price` and `currency` from the order, and sets `maxPayments` to `1`. The idempotency key is `shopify-order-{id}`.
+- Keep the link id with your order record, like any other link. When the `payment.paid` webhook arrives, the payment's `paymentLink` is that id, so you know which Shopify order to mark paid (through Shopify's Admin API, which this package does not call).
+- Getting the link's `url` to the customer is up to you, for example in the order confirmation email.
+- Shopify retries a webhook that does not get a 2xx, and may send the same one twice. The idempotency key makes a repeat safe.
+
 ## Errors
 
 Every failure is a `Zeny\Domain\Errors\ZenyError` subclass (`InvalidRequestError`, `AuthenticationError`, `PermissionError`, `NotFoundError`, `ConflictError`, `IdempotencyError`, `RateLimitError`, `OverloadedError`, `ProviderUnavailableError`, `ApiError`, `ConnectionError`, `SignatureVerificationError`). Branch on `$e->code`, which is stable, keep a default branch because new codes appear, and log `$e->requestId` so support can find the request. Invalid arguments (a malformed key, a bad option) throw `InvalidArgumentException` before any request.
@@ -207,3 +249,4 @@ $brandClient = new Zeny((string) getenv('ZENY_SECRET_KEY'), [
 - Types are PHPStan array shapes generated from the OpenAPI contract, reached through `toArray()`.
 - The HTTP client is any PSR-18 client instead of `fetch`. A client you pass in owns its own timeout and redirect policy.
 - `constructEvent` is synchronous.
+- Shopify order support (`ShopifyOrder`, `VerifyShopifyWebhook`, the `zeny.shopify` middleware) exists only in this package.

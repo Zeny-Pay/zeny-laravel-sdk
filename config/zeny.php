@@ -13,6 +13,10 @@ return [
     // Webhook signing secret (whsec_...), used by the zeny.webhook middleware.
     'webhook_secret' => env('ZENY_WEBHOOK_SECRET'),
 
+    // Shopify app client secret, used by the zeny.shopify middleware to check
+    // webhooks from your store. Only needed if you take Shopify orders.
+    'shopify_webhook_secret' => env('SHOPIFY_WEBHOOK_SECRET'),
+
     // Leave null to pick the API host from the key prefix.
     'base_url' => env('ZENY_BASE_URL'),
 
