@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Zeny\Laravel\Middleware\VerifyShopifyWebhook;
 use Zeny\Laravel\Middleware\VerifyZenyWebhook;
 use Zeny\Zeny;
 
@@ -34,6 +35,7 @@ final class ZenyServiceProvider extends ServiceProvider
         $router = $this->app->make('router');
         if ($router instanceof Router) {
             $router->aliasMiddleware('zeny.webhook', VerifyZenyWebhook::class);
+            $router->aliasMiddleware('zeny.shopify', VerifyShopifyWebhook::class);
         }
     }
 

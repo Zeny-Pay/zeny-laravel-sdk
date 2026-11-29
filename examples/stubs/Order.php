@@ -33,6 +33,9 @@ final class Order
     /** Marks the order whose payment `reference` this is as paid. */
     public static function markPaid(string $reference): void {}
 
+    /** Remembers which Shopify order this link and its checkout URL belong to. */
+    public static function attachShopifyLink(string $shopifyOrderId, string $paymentLinkId, string $url): void {}
+
     /** Marks the order that holds this payment link id as paid. */
     public static function markPaidByLink(string $paymentLinkId): void {}
 }

@@ -147,6 +147,7 @@ Every option and edge case is in the **[Guide](GUIDE.md)**:
 - [Custom checkout](GUIDE.md#custom-checkout)
 - [Laravel setup and config](GUIDE.md#laravel-setup)
 - [Webhooks without Laravel](GUIDE.md#webhooks)
+- [Shopify orders](GUIDE.md#shopify-orders)
 - [Handling errors](GUIDE.md#errors)
 - [Safe retries](GUIDE.md#idempotency-and-retries)
 - [Sandbox, Production and white-label hosts](GUIDE.md#environments-and-baseurl)
