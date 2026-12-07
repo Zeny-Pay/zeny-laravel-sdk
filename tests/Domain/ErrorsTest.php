@@ -23,7 +23,7 @@ function invalidRequest(): ZenyError
         code: 'amount_too_small',
         message: 'amount is too small',
         param: 'amount.value',
-        details: [['param' => 'amount.value', 'code' => 'min', 'message' => 'too small']],
+        details: [['param' => 'amount.value', 'code' => 'min', 'message' => 'too small', 'id' => null]],
         requestId: 'req_1',
         statusCode: 400,
         idempotencyKey: 'idem-1',
@@ -50,7 +50,7 @@ test('keeps every field', function () {
 });
 
 test('keeps the details', function () {
-    expect(invalidRequest()->details)->toBe([['param' => 'amount.value', 'code' => 'min', 'message' => 'too small']]);
+    expect(invalidRequest()->details)->toBe([['param' => 'amount.value', 'code' => 'min', 'message' => 'too small', 'id' => null]]);
 });
 
 test('optional fields default to null and no details', function () {

@@ -104,7 +104,8 @@ final class MapError
         foreach ($value as $detail) {
             $detail = self::record($detail);
             if ($detail !== null && is_string($detail['param'] ?? null) && is_string($detail['code'] ?? null) && is_string($detail['message'] ?? null)) {
-                $details[] = ['param' => $detail['param'], 'code' => $detail['code'], 'message' => $detail['message']];
+                $id = $detail['id'] ?? null;
+                $details[] = ['param' => $detail['param'], 'code' => $detail['code'], 'message' => $detail['message'], 'id' => is_string($id) ? $id : null];
             }
         }
 

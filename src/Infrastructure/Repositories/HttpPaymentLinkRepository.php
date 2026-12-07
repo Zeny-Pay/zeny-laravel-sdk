@@ -46,6 +46,14 @@ final class HttpPaymentLinkRepository implements PaymentLinkRepository
         return $links;
     }
 
+    public function search(array $params): ZenyObject
+    {
+        /** @var ZenyObject<PaymentLinkList> $links */
+        $links = Calls::post($this->transport, Routes::PAYMENT_LINK_SEARCH, $params);
+
+        return $links;
+    }
+
     public function close(string $id): ZenyObject
     {
         return $this->act($id, 'close');

@@ -20,6 +20,8 @@ final class Routes
 
     public const PAYMENT_LINKS = '/payment-links';
 
+    public const PAYMENT_LINK_SEARCH = '/payment-links/search';
+
     /** Fills each `{id}` slot of `$template` in order with a validated, URL-encoded id. */
     public static function fill(string $template, mixed ...$ids): string
     {

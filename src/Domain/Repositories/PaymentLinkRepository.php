@@ -17,6 +17,7 @@ use Zeny\Generated\MerchantV1;
  * @phpstan-import-type PaymentLinkList from MerchantV1
  * @phpstan-import-type CreatePaymentLinkParams from MerchantV1
  * @phpstan-import-type ListPaymentLinksParams from MerchantV1
+ * @phpstan-import-type SearchPaymentLinksParams from MerchantV1
  */
 interface PaymentLinkRepository
 {
@@ -26,10 +27,10 @@ interface PaymentLinkRepository
      * to 1 for a link per order: once paid, a new payment on it fails with
      * `ConflictError` code `payment_link_closed`.
      *
-     * `feeBearer` (`merchant` or `payer`) and `platformFee` (`['amount' => ...]`
-     * or `['rate' => '0.025']`) are behind flags until go-live: while one is
-     * off for your account, setting `payer` or a `platformFee` fails with
-     * `InvalidRequestError` code `feature_unavailable`.
+     * `reference` is your own order number, unique in your project: every
+     * payment through the link carries it back as `paymentLinkReference`.
+     * Reusing one fails with `ConflictError` code `duplicate_reference`, and
+     * `$e->details[0]['id']` names the link that already has it.
      *
      * @param  CreatePaymentLinkParams  $params
      * @return ZenyObject<PaymentLink>
@@ -50,6 +51,16 @@ interface PaymentLinkRepository
      * @return ZenyObject<PaymentLinkList>
      */
     public function list(array $params = []): ZenyObject;
+
+    /**
+     * Finds links by part of their name, a whole order number (`reference`) or
+     * a whole `pl_` id, newest first. A POST so the term stays out of URLs and
+     * logs; it changes nothing.
+     *
+     * @param  SearchPaymentLinksParams  $params
+     * @return ZenyObject<PaymentLinkList>
+     */
+    public function search(array $params): ZenyObject;
 
     /**
      * close, reopen and cancel are idempotent by state, so the API reads no
