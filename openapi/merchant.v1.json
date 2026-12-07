@@ -16,23 +16,39 @@
     },
     {
       "name": "CustomerService",
-      "description": "Customers are the payers you bill on a schedule: a student, a member, a\ntenant. We email each invoice and payment notice to the customer's\n`email`, so it is required. The customers live in your API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`.\n\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first customer, with\n`Idempotent-Replayed: true`, and nothing is created twice."
+      "description": "Customers are the payers you bill on a schedule: a student, a member, a\ntenant. We email each invoice and payment notice to the customer's\n`email`, so it is required. The customers live in your API key's project.\n\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first customer, with\n`Idempotent-Replayed: true`, and nothing is created twice."
     },
     {
       "name": "InvoiceService",
-      "description": "Invoices are a subscription's bill for one period. Each has its own pay\nlink (`url`), where the customer pays with any method your checkout\noffers; it is paid once, whatever they pick. The payment it creates is\nan ordinary payment (`paymentId`), in your payments and balance like any\nother. The invoices live in your API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`."
+      "description": "Invoices are a subscription's bill for one period. Each has its own pay\nlink (`url`), where the customer pays with any method your checkout\noffers; it is paid once, whatever they pick. The payment it creates is\nan ordinary payment (`paymentId`), in your payments and balance like any\nother. The invoices live in your API key's project."
     },
     {
       "name": "PlanService",
-      "description": "Subscription plans are what you sell on a schedule: a price and how often\nit renews (every month, every 3 months, every year). A plan's price never\nchanges: to charge a new price, create a new plan and archive the old one;\nthe subscriptions already on it keep renewing at the price their payers\nagreed to. The plans live in your API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`.\n\nAuthenticate with `Authorization: Bearer sk_live_…` (or `sk_test_…`).\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first plan, with `Idempotent-Replayed:\ntrue`, and nothing is created twice."
+      "description": "Subscription plans are what you sell on a schedule: a price and how often\nit renews (every month, every 3 months, every year). A plan's price never\nchanges: to charge a new price, create a new plan and archive the old one;\nthe subscriptions already on it keep renewing at the price their payers\nagreed to. The plans live in your API key's project.\n\nAuthenticate with `Authorization: Bearer sk_live_…` (or `sk_test_…`).\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first plan, with `Idempotent-Replayed:\ntrue`, and nothing is created twice."
     },
     {
       "name": "SubscriptionService",
-      "description": "Subscriptions bill a customer on a plan's schedule. We cut an invoice at\nthe start of every period and email the customer its pay link, where\nthey pay with any method your checkout offers. An invoice left unpaid is\nretried 1, 3, 5 and 7 days later, at 10:00 Jakarta time, and the\nsubscription is canceled after the last try. The subscriptions live in\nyour API key's project.\n\nSubscriptions are rolling out: while they are not on for your business,\nevery route here answers `404 route_not_found`.\n\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first subscription, with\n`Idempotent-Replayed: true`, and nothing is billed twice."
+      "description": "Subscriptions bill a customer on a plan's schedule. We cut an invoice at\nthe start of every period and email the customer its pay link, where\nthey pay with any method your checkout offers. An invoice stays payable\nfor its window (7 days by default) and we remind the customer before it\ncloses; by default the subscription is canceled when it closes unpaid.\nThe subscriptions live in your API key's project.\n\nCreate takes an `Idempotency-Key`: send the same key again after a\ntimeout or a 5xx and you get the first subscription, with\n`Idempotent-Replayed: true`, and nothing is billed twice."
+    },
+    {
+      "name": "SubBusinessService",
+      "description": "Sub-businesses: your clients, onboarded through your platform.\nOnly a business we have switched on as a platform may call these routes;\nany other key answers `403 platform_not_enabled`.\n\nAuthenticate with `Authorization: Bearer sk_…`."
+    },
+    {
+      "name": "SubBusinessVerificationService",
+      "description": "A sub-business's verification, put together by its platform.\n\nThe same requests and rules as a business's own verification, for one of\nyour sub-businesses. Only a business we have switched on as a platform\nmay call these routes (`403 platform_not_enabled`); another platform's\nsub-business, or an id that is not one of yours, answers\n`404 sub_business_not_found`. Sending the verification for review, with\nyour client's consent record, comes later.\n\nAuthenticate with `Authorization: Bearer sk_…`."
+    },
+    {
+      "name": "SubBusinessVerificationShareholderService",
+      "description": "The shareholders a sub-business declares by name only on its wizard\nverification: those holding 25% or less, or a CV's limited partners.\n\nAuthenticate with `Authorization: Bearer sk_…`."
     },
     {
       "name": "DisputeService",
       "description": "Disputes are a payer's challenges of your payments, and reversals a\npayment provider made without one. Providers report them and their\noutcomes: you read them here, or learn of them from the\n`dispute.opened` and `dispute.closed` webhooks. An open dispute holds\nthe disputed money from your balance until it is decided.\n\nAuthenticate with the secret API key of one project\n(`Authorization: Bearer sk_live_…` or `sk_test_…`). The key's project is\nthe only one you read: no request field names a merchant or a project,\nand another project's dispute answers `404 dispute_not_found`."
+    },
+    {
+      "name": "InstrumentService",
+      "description": "The instruments your project can start a payment attempt with now, each\nwith the fee it costs you: the codes to send as `instrument` in\n`POST /api/merchant/v1/payments/{id}/attempts`. Read the list again\ninstead of keeping a copy: an instrument comes and goes as it is switched\non for your business, and a fee changes when your price list does.\n\nAuthenticate with `Authorization: Bearer sk_live_…` (or `sk_test_…`)."
     },
     {
       "name": "PaymentService",
@@ -746,6 +762,75 @@
         }
       }
     },
+    "/api/merchant/v1/instruments": {
+      "get": {
+        "operationId": "InstrumentService_ListInstruments",
+        "tags": [
+          "InstrumentService"
+        ],
+        "summary": "List instruments",
+        "description": "Lists the IDR instruments your project's payments can be paid with\nthrough the payments API, sorted by method type (virtual account,\nQRIS, e-wallet), then by code, all in one page: `hasMore` is always\n`false`. Cards, crypto, methods paid abroad and methods that need the\npayer's billing details are not listed: take them with a payment link,\nwhose hosted page asks for what they need. An empty list means no\ninstrument is open for you yet; ask support.",
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payment.v1.ListInstrumentsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.payments.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
     "/api/merchant/v1/invoices": {
       "get": {
         "operationId": "InvoiceService_ListInvoices",
@@ -930,7 +1015,7 @@
           "PaymentLinkService"
         ],
         "summary": "List payment links",
-        "description": "Lists your project's payment links, newest first, a page at a time. A\ncanceled link is never listed; retrieve it by id. The filters combine;\nsend a cursor with the same filters as the page that issued it.",
+        "description": "Lists your project's payment links, newest first, a page at a time. A\ncanceled link is never listed; retrieve it by id. The pay links of\nsubscription invoices are listed too (`source`). The filters combine;\nsend a cursor with the same filters as the page that issued it.",
         "parameters": [
           {
             "name": "status",
@@ -994,6 +1079,26 @@
               "maxLength": 200
             },
             "description": "The `nextCursor` of the previous page; omit it for the first page."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "payment_link",
+                    "subscription_invoice"
+                  ]
+                }
+              ]
+            },
+            "description": "Only links of this source: `payment_link` (made by you or your\nAPI key) or `subscription_invoice` (made for a subscription's\ninvoice). Omit it for both."
           }
         ],
         "responses": {
@@ -1157,6 +1262,85 @@
         }
       }
     },
+    "/api/merchant/v1/payment-links/search": {
+      "post": {
+        "operationId": "PaymentLinkService_SearchPaymentLinks",
+        "tags": [
+          "PaymentLinkService"
+        ],
+        "summary": "Search payment links",
+        "description": "Searches your project's payment links by a term, newest first, a page\nat a time: part of a link's name (case ignored), a whole order number\n(`reference`, exact) or a whole link id (`pl_…`). The term is in the body because a link's name is free text\nthat may hold a person's name; it is never logged. It changes nothing.\nA canceled link is never found; retrieve it by id.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.payment.v1.SearchPaymentLinksRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.payment.v1.ListPaymentLinksResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.payment_links.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 60,
+          "windowSeconds": 60
+        }
+      }
+    },
     "/api/merchant/v1/payment-links/{id}": {
       "get": {
         "operationId": "PaymentLinkService_GetPaymentLink",
@@ -1248,7 +1432,7 @@
           "PaymentLinkService"
         ],
         "summary": "Cancel payment link",
-        "description": "Cancels a link that took no payment: it is no longer listed and its\ncheckout page says it was canceled. A link that took any payment,\npending or paid, answers `409 payment_link_has_payments`: close it\ninstead. A canceled link is answered as it is. No `Idempotency-Key`,\nas for close.",
+        "description": "Cancels a link that took no payment: it is no longer listed and its\ncheckout page says it was canceled. A link that took any payment,\npending or paid, answers `409 payment_link_has_payments`: close it\ninstead. A canceled link is answered as it is. No `Idempotency-Key`,\nas for close.\nAn invoice's link (`source` `subscription_invoice`) answers\n`409 payment_link_from_subscription`: it closes with its invoice.",
         "parameters": [
           {
             "name": "id",
@@ -1335,7 +1519,7 @@
           "PaymentLinkService"
         ],
         "summary": "Close payment link",
-        "description": "Stops an active link taking payments. A link already closed, or past\nits expiry, is answered as it is; a canceled one answers\n`409 invalid_state_transition`. It moves no money and is idempotent by\nstate, so it takes no `Idempotency-Key`.",
+        "description": "Stops an active link taking payments. A link already closed, or past\nits expiry, is answered as it is; a canceled one answers\n`409 invalid_state_transition`. It moves no money and is idempotent by\nstate, so it takes no `Idempotency-Key`.\nAn invoice's link (`source` `subscription_invoice`) answers\n`409 payment_link_from_subscription`: it closes with its invoice.",
         "parameters": [
           {
             "name": "id",
@@ -1422,7 +1606,7 @@
           "PaymentLinkService"
         ],
         "summary": "Reopen payment link",
-        "description": "Lets a closed link take payments again. An active link is answered as\nit is; one past its expiry, or canceled, answers\n`409 invalid_state_transition`. A business that is not live answers\n`403 merchant_not_live`, and an archived project `403 project_archived`.\nNo `Idempotency-Key`, as for close.",
+        "description": "Lets a closed link take payments again. An active link is answered as\nit is; one past its expiry, or canceled, answers\n`409 invalid_state_transition`. A business that is not live answers\n`403 merchant_not_live`, and an archived project `403 project_archived`.\nNo `Idempotency-Key`, as for close.\nAn invoice's link (`source` `subscription_invoice`) answers\n`409 payment_link_from_subscription`: it closes with its invoice.",
         "parameters": [
           {
             "name": "id",
@@ -1838,7 +2022,7 @@
           "PaymentService"
         ],
         "summary": "Create payment attempt",
-        "description": "Starts paying a pending payment with an instrument and returns the new\nattempt. Show the payer its `nextAction`. When the payment provider\nrefuses the attempt, the answer is still `201`, with `status: \"failed\"`\nand a `failure`: it is not an error, so do not retry the same request;\nstart a new attempt (with a new key), perhaps with another instrument.\nAn attempt whose outcome is not known yet is `processing`. A payment\nwith an attempt still open answers `409 attempt_in_progress`.",
+        "description": "Starts paying a pending payment with an instrument and returns the new\nattempt. Show the payer its `nextAction`. When the payment provider\nrefuses the attempt, the answer is still `201`, with `status: \"failed\"`\nand a `failure`: it is not an error, so do not retry the same request;\nstart a new attempt (with a new key), perhaps with another instrument.\nAn attempt whose outcome is not known yet is `processing`, and so is one\nwhose reported money is under review. A payment whose latest attempt is\nstill open, or under review, answers `409 attempt_in_progress`.",
         "parameters": [
           {
             "name": "id",
@@ -2901,6 +3085,1491 @@
         },
         "x-rate-limit": {
           "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses": {
+      "get": {
+        "operationId": "SubBusinessService_ListSubBusinesses",
+        "tags": [
+          "SubBusinessService"
+        ],
+        "summary": "List sub businesses",
+        "description": "Lists your sub-businesses, newest first, a page at a time. It changes\nnothing.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The `nextCursor` of the previous page; omit it for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.ListSubBusinessesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      },
+      "post": {
+        "operationId": "SubBusinessService_CreateSubBusiness",
+        "tags": [
+          "SubBusinessService"
+        ],
+        "summary": "Create sub business",
+        "description": "Creates a sub-business: one of your clients, as a business of its own\nin onboarding. It takes no payment until its own verification is\napproved. Send an `Idempotency-Key`: a retry with the same key and body\nanswers the same sub-business with `Idempotent-Replayed: true`, and\nnothing is created twice, even after we switched your platform off. A\nplatform holds at most 1,000 sub-businesses of every status, closed ones\nincluded (`409 sub_business_limit_reached`).",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A key you choose, unique per request you mean (FIN-001): 1 to 255 printable ASCII characters, kept at least 24 hours. A retry with the same key and body answers with the first status and the object as it stands now, and nothing is done twice; the same key with another body is `422 idempotency_key_reused`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[\\x20-\\x7E]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.business.v1.CreateSubBusinessRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Idempotent-Replayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusiness"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Idempotency"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 60,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}": {
+      "get": {
+        "operationId": "SubBusinessService_GetSubBusiness",
+        "tags": [
+          "SubBusinessService"
+        ],
+        "summary": "Get sub business",
+        "description": "Retrieves one of your sub-businesses. Another platform's, or an id\nthat is not a sub-business, answers `404 sub_business_not_found`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusiness"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/api-keys": {
+      "post": {
+        "operationId": "SubBusinessService_CreateSubBusinessApiKey",
+        "tags": [
+          "SubBusinessService"
+        ],
+        "summary": "Create sub business api key",
+        "description": "Creates an API key for a sub-business's default project: call the\npayment routes with it to take payments in that sub-business's name.\nThe answer holds the whole key once; only its hash is kept. In\nproduction a key is live and needs the sub-business verified\n(`403 verification_required`); a sub-business holds at most 50 live\nkeys (`409 api_key_limit_reached`). It takes no `Idempotency-Key`: a\nretry after a lost answer makes a second key; revoke the one you did\nnot receive with RevokeSubBusinessApiKey.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "CreateSubBusinessApiKeyRequest names the sub-business and the key.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The key's label, to recognise it by: 1 to 64 characters."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessApiKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 10,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/api-keys/{keyId}/revoke": {
+      "post": {
+        "operationId": "SubBusinessService_RevokeSubBusinessApiKey",
+        "tags": [
+          "SubBusinessService"
+        ],
+        "summary": "Revoke sub business api key",
+        "description": "Revokes an API key of a sub-business: it stops at once. Revoking works\nafter your platform was switched off and for a suspended sub-business,\nso you can stop a key that leaked. While your own business is suspended\nyour key cannot call the API; ask support to revoke. A key the sub-business does not\nhave answers `404 api_key_not_found`. A key already revoked is answered\nas it stands, so a retry is safe.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          },
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^key_[0-9a-f-]{36}$"
+            },
+            "description": "The key's id (`key_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessApiKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 10,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification": {
+      "get": {
+        "operationId": "SubBusinessVerificationService_GetSubBusinessVerification",
+        "tags": [
+          "SubBusinessVerificationService"
+        ],
+        "summary": "Get sub business verification",
+        "description": "Retrieves the sub-business's verification, its draft included. It\nchanges nothing.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/documents": {
+      "post": {
+        "operationId": "SubBusinessVerificationService_AddSubBusinessVerificationDocument",
+        "tags": [
+          "SubBusinessVerificationService"
+        ],
+        "summary": "Add sub business verification document",
+        "description": "Uploads one document to the sub-business's draft. A second upload of\nthe same kind for the same person replaces the first. PNG or JPEG\nphotos, PDF papers too, at most 2.5 MiB (`400 invalid_document_file`).",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "AddSubBusinessVerificationDocumentRequest is one document uploaded to the draft.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "id_card",
+                      "selfie_with_id",
+                      "deed",
+                      "deed_amendment",
+                      "legal_approval",
+                      "business_license",
+                      "company_tax_id",
+                      "personal_tax_id",
+                      "bank_account_proof",
+                      "power_of_attorney",
+                      "business_photo",
+                      "incorporation_certificate",
+                      "constitution",
+                      "register_of_officers",
+                      "proof_of_address"
+                    ],
+                    "minLength": 1,
+                    "description": "What the document is. A person's: id_card (the KTP, or the passport's\nphoto page for a person declared by passport), selfie_with_id\n(holding it) or personal_tax_id. An Indonesian business's: deed,\ndeed_amendment, legal_approval, business_license, company_tax_id,\nbank_account_proof, power_of_attorney. A business registered abroad's:\nincorporation_certificate, constitution, register_of_officers,\nproof_of_address (last 3 months), bank_account_proof, company_tax_id,\npower_of_attorney. Every business's business_photo (a photo of where\nit works: its storefront, workspace, or where an online seller packs\nits goods). The draft's requirements list which apply."
+                  },
+                  "personId": {
+                    "type": "string",
+                    "pattern": "^(kpr_[0-9a-f-]{36})?$",
+                    "description": "The person the document belongs to (`kpr_…`); empty for the\nbusiness's papers."
+                  },
+                  "file": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "minLength": 1,
+                    "description": "The file: PNG or JPEG (read from its bytes), or PDF for the business's\npapers and a tax card (never for a business photo), at most 2.5 MiB, as base64 in JSON. Not a data\nURL."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "file"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/documents/{documentId}": {
+      "delete": {
+        "operationId": "SubBusinessVerificationService_RemoveSubBusinessVerificationDocument",
+        "tags": [
+          "SubBusinessVerificationService"
+        ],
+        "summary": "Remove sub business verification document",
+        "description": "Removes a document from the sub-business's draft. A document the draft\ndoes not hold is `404 verification_document_not_found`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^kdc_[0-9a-f-]{36}$"
+            },
+            "description": "The document's id (`kdc_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/draft": {
+      "post": {
+        "operationId": "SubBusinessVerificationService_SaveSubBusinessVerificationDraft",
+        "tags": [
+          "SubBusinessVerificationService"
+        ],
+        "summary": "Save sub business verification draft",
+        "description": "Starts the sub-business's verification as a draft, or changes the\nlegal name, category and web address of its draft. A changed category\nremoves the draft's people and documents. A business already verified\nis `409 business_already_verified`, one in review\n`409 verification_pending`, and 3 verifications refused in 30 days\n`403 verification_attempts_exhausted` (contact support). The payout\naccount is named in a later version of this route.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "SaveSubBusinessVerificationDraftRequest is what the platform declares\nabout its sub-business.",
+                "properties": {
+                  "businessName": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The business's legal name, as on the ID or the deed: 3 to 120\ncharacters once trimmed, no control character."
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "individual",
+                      "company",
+                      "foundation"
+                    ],
+                    "minLength": 1,
+                    "description": "What the business is: individual, company (PT or CV) or foundation."
+                  },
+                  "businessUrl": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "pattern": "^[^\\x00-\\x20\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The business's web address: its website, or the shop or social media\npage it sells through (`https://tokoku.id`,\n`instagram.com/tokoku`). Required for every kind of business. Without\na scheme it takes `https://`; only an http or https address of a\nnamed host is taken, without a user name or password\n(`400 invalid_business_url`)."
+                  },
+                  "country": {
+                    "type": "string",
+                    "maxLength": 2,
+                    "pattern": "^([A-Za-z]{2})?$",
+                    "description": "Optional: where the business is registered, an ISO 3166-1 alpha-2\ncode (`SG`). Empty is Indonesia. Another country is taken only while\nverifying businesses abroad is open to the business\n(`400 feature_unavailable` otherwise), and asks for a registry's papers\ninstead of Indonesian ones. Changing it on a draft removes its people\nand documents."
+                  },
+                  "registrationNumber": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "pattern": "^[A-Za-z0-9 ./\\-]*$",
+                    "description": "The number the business's registry gave it (a UEN, CRN or EIN): 3 to\n40 letters, digits, spaces, dots, dashes and slashes. Required for a\ncompany or foundation registered abroad\n(`400 invalid_registration_number`); ignored for Indonesia, whose NIB\nis a document, and for an individual, whose number abroad is often a\npersonal ID."
+                  },
+                  "legalForm": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "pt",
+                      "cv",
+                      "yayasan",
+                      "company_abroad",
+                      "foundation_abroad"
+                    ],
+                    "description": "Optional: the business's legal form, which turns on the onboarding\nwizard's questions: pt or cv (a company), yayasan (a foundation), or\ncompany_abroad or foundation_abroad for one registered abroad. It must\nagree with `category` and `country` (`400 invalid_legal_form`). Empty\nkeeps what the draft holds: a draft started by the wizard keeps its\nform and wizard details, and its category and country may then change\nonly with a form (`400 invalid_legal_form`)."
+                  },
+                  "tradeName": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "description": "Optional: the name customers know the business by, at most 120\ncharacters (`400 invalid_trade_name`)."
+                  },
+                  "businessPhone": {
+                    "type": "string",
+                    "maxLength": 24,
+                    "pattern": "^[0-9+ .()\\-]*$",
+                    "description": "Optional: the business's phone, E.164 or Indonesian from 0\n(`400 invalid_business_phone`); answered as E.164."
+                  },
+                  "industry": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "food_beverage",
+                      "fashion",
+                      "education",
+                      "digital_services",
+                      "beauty_health",
+                      "events_tickets",
+                      "retail",
+                      "professional_services",
+                      "other"
+                    ],
+                    "description": "Optional: what the business does, from this short list."
+                  },
+                  "productDescription": {
+                    "type": "string",
+                    "maxLength": 280,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "description": "Optional: what it sells, at most 280 characters\n(`400 invalid_product_description`)."
+                  },
+                  "opsCountry": {
+                    "type": "string",
+                    "maxLength": 2,
+                    "pattern": "^([A-Za-z]{2})?$",
+                    "description": "Optional: the country where the business operates, ISO 3166-1\nalpha-2. With the street, city and postal code below it is one\naddress: all empty, or the street, city and country given and a\n5-digit postal code in Indonesia (`400 invalid_operational_address`)."
+                  },
+                  "opsAddressLine": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "description": "The operating address's street line."
+                  },
+                  "opsCity": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "description": "The operating address's city."
+                  },
+                  "opsPostalCode": {
+                    "type": "string",
+                    "maxLength": 10,
+                    "pattern": "^[A-Za-z0-9 \\-]*$",
+                    "description": "The operating address's postal code."
+                  }
+                },
+                "required": [
+                  "businessName",
+                  "category",
+                  "businessUrl"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/people": {
+      "post": {
+        "operationId": "SubBusinessVerificationService_AddSubBusinessVerificationPerson",
+        "tags": [
+          "SubBusinessVerificationService"
+        ],
+        "summary": "Add sub business verification person",
+        "description": "Declares a person on the sub-business's draft: the owner of an\nindividual business, or a company's or foundation's director or\nbeneficial owner. Their ID number is stored sealed and never answered\nback. No draft is `409 verification_not_started`; the same ID number\nalready in that role is `409 verification_person_duplicate`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "AddSubBusinessVerificationPersonRequest is a person declared on the draft.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The person's name as on their ID card or passport: 3 to 120\ncharacters once trimmed, no control character."
+                  },
+                  "idNumber": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "pattern": "^[A-Za-z0-9 .\\-]*$",
+                    "minLength": 1,
+                    "description": "The person's ID number, by id_type. A NIK is 16 digits; spaces, dots\nand dashes between them are dropped, a letter is\n`400 invalid_id_number`. A passport number is 5 to 20\nletters and digits as on the photo page; spaces and dashes are\ndropped and letters upper-cased."
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "director",
+                      "beneficial_owner",
+                      "representative"
+                    ],
+                    "minLength": 1,
+                    "description": "owner (an individual business), director or beneficial_owner; on a\nwizard draft also representative (who acts for the business without\nbeing a director, with a power of attorney). A foundation's wizard\ndraft takes beneficial owners too."
+                  },
+                  "ownershipPct": {
+                    "type": "string",
+                    "maxLength": 6,
+                    "pattern": "^([0-9]{1,3}(\\.[0-9]{1,2})?)?$",
+                    "description": "Optional: the person's share of the business in percent, from \"0\" to\n\"100\" with at most two decimals."
+                  },
+                  "idType": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "nik",
+                      "passport"
+                    ],
+                    "description": "Optional: nik (an Indonesian ID card) or passport. Empty is nik. A\npassport is taken only while verifying businesses abroad is open to\nthe business (`400 feature_unavailable` otherwise), in an Indonesian\nbusiness too (a foreign director); an Indonesian passport there is\n`400 nik_required`, since an Indonesian is declared by NIK. The\nperson's id_card document is then their passport's photo page."
+                  },
+                  "nationality": {
+                    "type": "string",
+                    "maxLength": 2,
+                    "pattern": "^([A-Za-z]{2})?$",
+                    "description": "The ISO 3166-1 alpha-2 code of the country that issued the passport\n(`SG`): required for a passport (`400 invalid_nationality`); for a\nNIK it may only be empty or `ID`."
+                  },
+                  "aliases": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "description": "Optional: other names the person goes by, at most 120 characters\n(`400 invalid_aliases`)."
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 24,
+                    "pattern": "^[0-9+ .()\\-]*$",
+                    "description": "Optional: the person's phone, E.164 or Indonesian from 0\n(`400 invalid_person_phone`)."
+                  },
+                  "ownerBasis": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "shares",
+                        "voting",
+                        "profit",
+                        "control",
+                        "founding_assets",
+                        "appoints_officers",
+                        "receives_benefit",
+                        "real_owner"
+                      ]
+                    },
+                    "maxItems": 8,
+                    "description": "Why a beneficial owner on a wizard draft is one (Perpres 13/2018):\nfor a company shares, voting, profit or control; for a\nfoundation founding_assets, appoints_officers, receives_benefit,\ncontrol or real_owner. At least one for them, none for anyone else\n(`400 invalid_owner_basis`)."
+                  },
+                  "representative": {
+                    "type": "boolean",
+                    "description": "Optional, wizard drafts only: this person acts for the business. The\ndraft points at them (their director row when they have one); a\nrepresentative who is not a director needs a power of attorney."
+                  }
+                },
+                "required": [
+                  "name",
+                  "idNumber",
+                  "role"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/people/{personId}": {
+      "delete": {
+        "operationId": "SubBusinessVerificationService_RemoveSubBusinessVerificationPerson",
+        "tags": [
+          "SubBusinessVerificationService"
+        ],
+        "summary": "Remove sub business verification person",
+        "description": "Removes a person from the sub-business's draft, with their documents.\nA person the draft does not hold is `404 verification_person_not_found`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^kpr_[0-9a-f-]{36}$"
+            },
+            "description": "The person's id (`kpr_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/shareholders": {
+      "post": {
+        "operationId": "SubBusinessVerificationShareholderService_AddSubBusinessVerificationShareholder",
+        "tags": [
+          "SubBusinessVerificationShareholderService"
+        ],
+        "summary": "Add sub business verification shareholder",
+        "description": "Declares a shareholder by name on the sub-business's wizard draft. A\ndraft that takes none is `400 invalid_person_role`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "AddSubBusinessVerificationShareholderRequest is a shareholder declared by name.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The shareholder's name as on their ID or the deed: 3 to 120\ncharacters once trimmed."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/shareholders/{shareholderId}": {
+      "delete": {
+        "operationId": "SubBusinessVerificationShareholderService_RemoveSubBusinessVerificationShareholder",
+        "tags": [
+          "SubBusinessVerificationShareholderService"
+        ],
+        "summary": "Remove sub business verification shareholder",
+        "description": "Removes a shareholder from the sub-business's draft. One the draft does\nnot hold is `404 verification_person_not_found`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          },
+          {
+            "name": "shareholderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^ksh_[0-9a-f-]{36}$"
+            },
+            "description": "The shareholder's id (`ksh_…`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
           "windowSeconds": 60
         }
       }
@@ -5785,7 +7454,12 @@
               "send_invoice",
               "charge_automatically"
             ],
-            "description": "How each invoice is paid: `send_invoice`, the customer pays its pay\nlink with any method your checkout offers. `charge_automatically`\n(a saved card) is not available yet."
+            "description": "How each invoice is paid: `send_invoice`, the customer pays its pay\nlink with any method your checkout offers. `charge_automatically`\ncharges a saved card, and answers `409 auto_charge_unavailable` while\nyour card payments cannot save a card."
+          },
+          "billingStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The day this customer has already paid until with your previous\npayment provider, for a subscriber you move here. The subscription\nstarts `active`, nothing is billed before this day, its first invoice\nis issued on it and every later one on the same day of the period.\nThe plan's trial is skipped and `subscription.activated` is sent at\nonce. It must be after now, at most one plan period from now, and with\n`send_invoice`. Leave it out to bill the first period now (or after\nthe plan's trial)."
           }
         },
         "additionalProperties": false
@@ -6490,6 +8164,862 @@
           "object"
         ]
       },
+      "merchant.business.v1.CreateSubBusinessRequest": {
+        "type": "object",
+        "description": "CreateSubBusinessRequest is the client to onboard.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "The name the client's payers will see, 3 to 120 characters. Its verification later proves its legal name."
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "What the client is: `individual`, `company` or `foundation`. Omitted is\n`individual`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "merchant.business.v1.ListSubBusinessesResponse": {
+        "type": "object",
+        "description": "ListSubBusinessesResponse is one page of sub-businesses.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusiness"
+            },
+            "description": "The page, newest first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.business.v1.SubBusiness": {
+        "type": "object",
+        "description": "SubBusiness is one of your clients, a business of its own with us.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The sub-business's id (`biz_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"sub_business\"."
+          },
+          "merchantNumber": {
+            "type": "string",
+            "description": "Its merchant number, shown to it and to support."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name its payers see."
+          },
+          "entityType": {
+            "type": "string",
+            "description": "`individual` or `business`. Accept a value you do not know yet."
+          },
+          "status": {
+            "type": "string",
+            "description": "`onboarding` until its verification is approved, then `live`; or\n`suspended`, `closed`. Accept a value you do not know yet."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was created."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "merchantNumber",
+          "name",
+          "entityType",
+          "status",
+          "createdAt"
+        ]
+      },
+      "merchant.business.v1.SubBusinessApiKey": {
+        "type": "object",
+        "description": "SubBusinessApiKey is a new API key of a sub-business.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The key's id (`key_…`)."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"api_key\"."
+          },
+          "name": {
+            "type": "string",
+            "description": "The key's label."
+          },
+          "subBusinessId": {
+            "type": "string",
+            "description": "The sub-business the key acts for (`biz_…`)."
+          },
+          "projectId": {
+            "type": "string",
+            "description": "The project the key calls the API for (`prj_…`)."
+          },
+          "mode": {
+            "type": "string",
+            "description": "`live` (moves real money; issued only on the production deployment) or\n`test`. Accept a value you do not know yet."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "The key's visible start (\"sk_test_1a2b3c4d\"), which cannot call the\nAPI: what to recognise the key by."
+          },
+          "secret": {
+            "type": "string",
+            "description": "The whole key, shown once in the answer to the create; \"\" in the answer\nto a revoke. Only its hash is kept; store it secret."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the key was created."
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the key was revoked; null while it works."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "subBusinessId",
+          "projectId",
+          "mode",
+          "prefix",
+          "secret",
+          "createdAt",
+          "revokedAt"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerification": {
+        "type": "object",
+        "description": "SubBusinessVerification is a business's verification (KYB).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"verification\"."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unverified",
+                  "in_review",
+                  "verified",
+                  "rejected",
+                  "needs_changes"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "unverified (nothing in review or decided), in_review (the checks run\nor a reviewer will decide), verified, rejected (submit again) or\nneeds_changes (a reviewer asked for some documents again). The\nbusiness's `verificationStatus` says the same. Accept a value you do\nnot know yet."
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unverified",
+                  "basic",
+                  "full"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "The business's verification tier: unverified, basic (an ID card) or\nfull. Accept a value you do not know yet."
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationSubmission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The submission `status` is read from; null when nothing is in review\nor decided."
+          },
+          "lastAttempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationSubmission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest sent submission when it is not `submission`: an attempt\nthat failed before a reviewer saw it. Null otherwise."
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationDraft"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The verification being put together and not sent yet, with what it\nstill lacks; null when there is none."
+          },
+          "completeness": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationCompleteness"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much of what the verification asks for the business has given:\nof its draft when it has one, else of its approved verification, where\nonly what was asked for after the approval can be missing (support adds those). Null\notherwise, as while a verification is in review."
+          }
+        },
+        "required": [
+          "object",
+          "status",
+          "tier",
+          "submission",
+          "lastAttempt",
+          "draft",
+          "completeness"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationCheck": {
+        "type": "object",
+        "description": "SubBusinessVerificationCheck is one automated identity check.",
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ocr_ktp",
+                  "id_forgery",
+                  "face_comparison",
+                  "bank_name",
+                  "ewallet_name"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "ocr_ktp (the ID card read), id_forgery, face_comparison, bank_name or\newallet_name (the account holder's name). Accept a value you do not\nknow yet."
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "review",
+                  "fail",
+                  "error"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "pass, review (a reviewer decides), fail (refused the evidence) or\nerror (did not finish). Accept a value you do not know yet."
+          },
+          "detail": {
+            "type": "string",
+            "description": "The check's sentence, written by the platform; a forgery check may quote the\nprovider's reason code (such as `edited_photo`). Show it, never parse it."
+          },
+          "score": {
+            "type": "string",
+            "description": "The similarity from \"0.00\" to \"100.00\", as a decimal string; \"\" for a\ncheck without one."
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the check ran."
+          }
+        },
+        "required": [
+          "kind",
+          "outcome",
+          "detail",
+          "score",
+          "checkedAt"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationCompleteness": {
+        "type": "object",
+        "description": "SubBusinessVerificationCompleteness counts the items a verification asks for: the\nbusiness's web address, each kind of person it declares, each required\ndocument of the business and each of every declared person. Declaring a\nperson adds their documents, so `total` can grow as a draft fills in.",
+        "properties": {
+          "done": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The items given."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The items asked for."
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "`done` over `total` in whole percent, rounded down: 100 only when\nnothing is missing."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationMissingItem"
+            },
+            "description": "What is still missing, in the order to ask for it; empty\nwhen complete."
+          }
+        },
+        "required": [
+          "done",
+          "total",
+          "percent",
+          "missing"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationDocument": {
+        "type": "object",
+        "description": "SubBusinessVerificationDocument is a document uploaded to a draft; its bytes are\nnever answered back.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The document's id (`kdc_…`)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "What it is (see `AddSubBusinessVerificationDocumentRequest.kind`). Accept a value\nyou do not know yet."
+          },
+          "personId": {
+            "type": "string",
+            "description": "The person it belongs to (`kpr_…`); \"\" for the business's papers."
+          },
+          "contentType": {
+            "type": "string",
+            "description": "image/png, image/jpeg or application/pdf."
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Its size in bytes."
+          },
+          "uploadedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was uploaded."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "personId",
+          "contentType",
+          "sizeBytes",
+          "uploadedAt"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationDraft": {
+        "type": "object",
+        "description": "SubBusinessVerificationDraft is a verification not sent yet: what was\ndeclared, the people and documents added so far, what the kind of\nbusiness sends and what is still missing.",
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "description": "The legal name declared."
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "individual",
+                  "company",
+                  "foundation"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "individual, company or foundation."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationPerson"
+            },
+            "description": "The people declared, oldest first."
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationDocument"
+            },
+            "description": "The documents uploaded, oldest first."
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationRequirement"
+            },
+            "description": "Every document this kind of business sends, in the order to show them."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationMissingItem"
+            },
+            "description": "What the draft still lacks before it can be sent; empty when complete."
+          },
+          "businessUrl": {
+            "type": "string",
+            "description": "The business's web address declared; \"\" on a draft saved before it\nwas asked for (`missing` then names `business_url`)."
+          },
+          "country": {
+            "type": "string",
+            "description": "Where the business is registered, an ISO 3166-1 alpha-2 code; `ID`\nfor Indonesia."
+          },
+          "registrationNumber": {
+            "type": "string",
+            "description": "The registry number of a business abroad; \"\" for Indonesia."
+          },
+          "wizard": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationWizard"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The onboarding wizard's details; null on a draft saved without it."
+          },
+          "shareholders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationShareholder"
+            },
+            "description": "The shareholders declared by name only (at or below 25%, or a CV's\nlimited partners), oldest first."
+          }
+        },
+        "required": [
+          "businessName",
+          "category",
+          "updatedAt",
+          "people",
+          "documents",
+          "requirements",
+          "missing",
+          "businessUrl",
+          "country",
+          "registrationNumber",
+          "wizard",
+          "shareholders"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationMissingItem": {
+        "type": "object",
+        "description": "SubBusinessVerificationMissingItem is one thing a draft lacks: a person in `role`\n(and no `kind`), or the document `kind` of the person `personId` (or of\nthe business when empty).",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The missing document's kind; \"\" when a person is missing."
+          },
+          "role": {
+            "type": "string",
+            "description": "The role of the person missing; \"\" for a missing document."
+          },
+          "personId": {
+            "type": "string",
+            "description": "The person whose document is missing (`kpr_…`); \"\" otherwise."
+          },
+          "field": {
+            "type": "string",
+            "description": "The missing detail of the business step: business_url,\nbusiness_phone, industry, product_description, operational_address,\nrepresentative or payout_account (save that step again with it); \"\"\nfor a person or a document. Accept a value you do not know yet."
+          }
+        },
+        "required": [
+          "kind",
+          "role",
+          "personId",
+          "field"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationPerson": {
+        "type": "object",
+        "description": "SubBusinessVerificationPerson is a person declared on a draft. Their ID number is\nnever answered back.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The person's id (`kpr_…`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name as declared."
+          },
+          "role": {
+            "type": "string",
+            "description": "owner, director or beneficial_owner. Accept a value you do not know\nyet."
+          },
+          "ownershipPct": {
+            "type": "string",
+            "description": "The declared share in percent as a decimal string; \"\" when none."
+          },
+          "idType": {
+            "type": "string",
+            "description": "nik or passport: whether their id_card is a KTP or a passport's photo\npage. Accept a value you do not know yet."
+          },
+          "nationality": {
+            "type": "string",
+            "description": "The country that issued a passport, ISO 3166-1 alpha-2; \"\" for a NIK."
+          },
+          "aliases": {
+            "type": "string",
+            "description": "Other names they go by, as typed; \"\" when none."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Their phone, E.164; \"\" when none."
+          },
+          "ownerBasis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why a beneficial owner is one. Accept a value you do not know yet."
+          },
+          "personId": {
+            "type": "string",
+            "description": "The person this row is of (`kpr_…`): the id of their first row. One\nperson declared in several roles (the same ID number) has one row per\nrole, all with the same person_id, so a client shows them once and asks\neach paper once. Two people with the same name have different ones."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "ownershipPct",
+          "idType",
+          "nationality",
+          "aliases",
+          "phone",
+          "ownerBasis",
+          "personId"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationRequirement": {
+        "type": "object",
+        "description": "SubBusinessVerificationRequirement is one document a kind of business sends.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The document's kind."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The roles whose people each send one; empty when the business sends\nit once."
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Whether it helps the review without being required."
+          }
+        },
+        "required": [
+          "kind",
+          "roles",
+          "optional"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationReturnedItem": {
+        "type": "object",
+        "description": "SubBusinessVerificationReturnedItem is one document a reviewer asked to be sent\nagain.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The document's kind (see `AddSubBusinessVerificationDocumentRequest.kind`).\nAccept a value you do not know yet."
+          },
+          "personId": {
+            "type": "string",
+            "description": "The person of the returned submission it is of (`kpr_…`); \"\" for the\nbusiness's papers. A draft that carries the people over gives them new\nids, so match a draft's person by name and role, not by this id."
+          },
+          "personName": {
+            "type": "string",
+            "description": "That person's name as declared; \"\" for the business's papers."
+          },
+          "personRole": {
+            "type": "string",
+            "description": "That person's role: owner, director or beneficial_owner; \"\" for the\nbusiness's papers. Accept a value you do not know yet."
+          },
+          "missing": {
+            "type": "boolean",
+            "description": "Whether the document was not sent at all, rather than sent and found\nwanting."
+          },
+          "reason": {
+            "type": "string",
+            "description": "unreadable (blurred, dark or cut off), expired, mismatch (does not\nmatch what was declared or another document), wrong_document,\nincomplete (pages or sides missing), missing or other (`note` says\nwhy). Accept a value you do not know yet."
+          },
+          "note": {
+            "type": "string",
+            "description": "The reviewer's word on it; \"\" when none. It often names the person."
+          },
+          "personIdType": {
+            "type": "string",
+            "description": "That person's ID: nik or passport, so a passport holder is asked for\ntheir passport's photo page rather than an ID card; \"\" for the\nbusiness's papers. Accept a value you do not know yet."
+          }
+        },
+        "required": [
+          "kind",
+          "personId",
+          "personName",
+          "personRole",
+          "missing",
+          "reason",
+          "note",
+          "personIdType"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationShareholder": {
+        "type": "object",
+        "description": "SubBusinessVerificationShareholder is a shareholder declared by name only.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The shareholder's id (`ksh_…`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name as declared."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationSubmission": {
+        "type": "object",
+        "description": "SubBusinessVerificationSubmission is one time the business sent its evidence.",
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "checking",
+                  "in_review",
+                  "approved",
+                  "rejected",
+                  "needs_changes",
+                  "failed"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "checking (the identity checks run), in_review (a reviewer decides),\napproved, rejected (by a reviewer, with `reviewerNote`), needs_changes\n(a reviewer asked for some documents again) or failed (before a\nreviewer saw it; `failure` says why). Accept a value you do not know\nyet."
+          },
+          "businessName": {
+            "type": "string",
+            "description": "The legal name declared."
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "individual",
+                  "company",
+                  "foundation"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "individual, company or foundation."
+          },
+          "submittedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was submitted."
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a reviewer decided; null before."
+          },
+          "reviewerNote": {
+            "type": "string",
+            "description": "The reviewer's reason, \"\" when none."
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Failure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a failed submission failed: `declined` (an identity check refused\nthe evidence; the message names it) or `processing_error` (the checks\ncould not finish). Null unless `status` is failed."
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationCheck"
+            },
+            "description": "The automated identity checks run on it, in the order they ran."
+          },
+          "returned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationReturnedItem"
+            },
+            "description": "The documents a reviewer asked to be sent again when `status` is\nneeds_changes, each with its reason, in the order named; empty\notherwise."
+          },
+          "businessUrl": {
+            "type": "string",
+            "description": "The business's web address declared; \"\" on a submission sent before\nit was asked for."
+          }
+        },
+        "required": [
+          "status",
+          "businessName",
+          "category",
+          "submittedAt",
+          "decidedAt",
+          "reviewerNote",
+          "failure",
+          "checks",
+          "returned",
+          "businessUrl"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationWizard": {
+        "type": "object",
+        "description": "SubBusinessVerificationWizard is what the onboarding wizard asked, as typed; \"\"\nwhere nothing was given yet.",
+        "properties": {
+          "legalForm": {
+            "type": "string",
+            "description": "pt, cv, yayasan, company_abroad or foundation_abroad. Accept a value\nyou do not know yet."
+          },
+          "tradeName": {
+            "type": "string",
+            "description": "The name customers know the business by."
+          },
+          "businessPhone": {
+            "type": "string",
+            "description": "The business's phone, E.164."
+          },
+          "industry": {
+            "type": "string",
+            "description": "What the business does. Accept a value you do not know yet."
+          },
+          "productDescription": {
+            "type": "string",
+            "description": "What it sells."
+          },
+          "opsCountry": {
+            "type": "string",
+            "description": "Where it operates: country (ISO 3166-1 alpha-2), street, city, postal\ncode."
+          },
+          "opsAddressLine": {
+            "type": "string",
+            "description": "The operating address's street line."
+          },
+          "opsCity": {
+            "type": "string",
+            "description": "The operating address's city."
+          },
+          "opsPostalCode": {
+            "type": "string",
+            "description": "The operating address's postal code."
+          },
+          "representativeId": {
+            "type": "string",
+            "description": "The person (`kpr_…`) who acts for the business; \"\" when none yet."
+          },
+          "payoutAccountId": {
+            "type": "string",
+            "description": "The payout account (`ben_…`) given for settlements; \"\" when none yet."
+          }
+        },
+        "required": [
+          "legalForm",
+          "tradeName",
+          "businessPhone",
+          "industry",
+          "productDescription",
+          "opsCountry",
+          "opsAddressLine",
+          "opsCity",
+          "opsPostalCode",
+          "representativeId",
+          "payoutAccountId"
+        ]
+      },
       "merchant.payment.v1.CardMethod": {
         "type": "object",
         "description": "CardMethod is a card paid on the provider's page. Fields arrive by\naddition.",
@@ -6569,22 +9099,59 @@
             "pattern": "^(https://.+)?$",
             "description": "Your page for a payer who opens the link after it expired: an absolute\n`https` URL, at most 2048 characters. Omit it for none."
           },
-          "feeBearer": {
+          "checkoutTemplate": {
             "type": "string",
             "enum": [
               "",
-              "merchant",
-              "payer"
+              "classic",
+              "express",
+              "support"
             ],
-            "description": "Who pays the fee on this link's payments: \"merchant\" (the default,\nthe fee comes out of what you receive) or \"payer\" (the payer pays the\nprice plus the fee). QRIS, card, PayPal, crypto and the methods abroad always\nleave the fee with you, whatever you send. Omit it for \"merchant\"."
+            "description": "The layout of the payer's page. classic: details, pay and done as\nsteps. express: one screen with the methods as tabs over a grid and a\nsingle Pay button. support: a page where supporters pick a suggested\namount or enter their own and may leave a note; it needs `support` and\nno `amount`. Omit it for classic."
           },
-          "platformFee": {
-            "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkPlatformFeeInput",
-            "description": "An extra fee you add on top of the price, shown to the payer as its own\nline and paid to you with the price. It is not a split with another\nparty. Send a fixed `amount` or a `rate`, not both; omit it or send\n`null` for none. A fixed-price link's fee cannot exceed its price."
+          "support": {
+            "$ref": "#/components/schemas/merchant.payment.v1.CreatePaymentLinkSupport",
+            "description": "The settings of a support page: required with `checkoutTemplate`\n\"support\", refused with any other. Omit it, or send `null`, otherwise."
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+            "description": "Your own order number for the link, unique in the project: printable\ntext, at most 100 characters; omit it, or send \"\", for none. Every\npayment made through the link carries it as `paymentLinkReference`, so\nyou match the money to your order. Reusing one answers\n`409 duplicate_reference`, with the existing link's id in\n`error.details[0].id`. It never changes once the link is made."
           }
         },
         "required": [
           "name"
+        ],
+        "additionalProperties": false
+      },
+      "merchant.payment.v1.CreatePaymentLinkSupport": {
+        "type": "object",
+        "description": "CreatePaymentLinkSupport is what a support page offers: suggested\namounts, the smallest amount a supporter may send, and how long a note\nthey may leave. A supporter may always enter their own amount from the\nminimum up, and always gives their name: a support link's\n`requiredPayerFields` holds `name` whether or not the request named it.",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkSupportPresetInput"
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "description": "1 to 6 suggested amounts, each once, in the order the page shows them,\neach at least `minAmount`."
+          },
+          "minAmount": {
+            "$ref": "#/components/schemas/type.v1.MoneyInput",
+            "description": "The smallest amount a supporter may send: a positive amount in the\nlink's currency with at most 2 decimals."
+          },
+          "messageMaxLength": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "The longest note a supporter may leave, from 0 to 500 characters; 0\nhides the note box. Omit it for 200. Only you read the note: it shows\nin the payment's details and in the `payment.paid` webhook."
+          }
+        },
+        "required": [
+          "minAmount"
         ],
         "additionalProperties": false
       },
@@ -6965,6 +9532,214 @@
           "amount"
         ]
       },
+      "merchant.payment.v1.Instrument": {
+        "type": "object",
+        "description": "Instrument is one way your payers can pay through the payments API.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"instrument\"."
+          },
+          "code": {
+            "type": "string",
+            "description": "The code to send as `instrument` when you start an attempt (\"BCA\",\n\"QRIS\", \"GOPAY\"). It is the stable key: match on it."
+          },
+          "name": {
+            "type": "string",
+            "description": "The instrument's name for a person to read (\"BCA Virtual Account\")."
+          },
+          "methodType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "va",
+                  "qris",
+                  "ewallet"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "The kind of payment it is. Accept a value you do not know yet."
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.payment.v1.InstrumentFee"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a successful payment by this instrument costs you now."
+          }
+        },
+        "required": [
+          "object",
+          "code",
+          "name",
+          "methodType",
+          "fee"
+        ]
+      },
+      "merchant.payment.v1.InstrumentFee": {
+        "type": "object",
+        "description": "InstrumentFee is the fee a successful payment by one instrument costs\nyou, taken from the amount you receive: `fixed` plus `rate` of the\namount, kept between `minimum` and `maximum`, with VAT as `taxMode` says.\nA tiered fee lists every tier; `currentTier` is the one your next payment\ngets.",
+        "properties": {
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fixed part of the fee."
+          },
+          "rate": {
+            "type": "string",
+            "description": "The part of the amount the fee takes, as a decimal fraction: \"0.007\"\nis 0.7%, \"0\" none."
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The least the fee takes; `null` when it has no floor."
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most the fee takes; `null` when it has no cap."
+          },
+          "taxMode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "included",
+                  "added"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "included: the fee already holds VAT. added: VAT is charged on top of\nit. Accept a value you do not know yet."
+          },
+          "tierBasis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "monthly_count",
+                  "monthly_volume",
+                  "amount"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "What the tiers' thresholds measure: none (one price), monthly_count\n(your payments by this method type this month), monthly_volume (their\nsummed amount) or amount (the payment's own amount). Accept a value\nyou do not know yet."
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.InstrumentFeeTier"
+            },
+            "description": "Every tier, tier 1 first with threshold \"0\" and the fee's own price;\nempty when the fee has one price."
+          },
+          "currentTier": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The tier your month so far has reached (1 for tier 1): monthly_count\nand monthly_volume only. For monthly_count it is the tier your next\npayment gets; for monthly_volume a payment is priced by the tier your\nmonth so far plus its own amount reaches, which may be higher. 0 for amount and none, and when\nyour month so far cannot be read."
+          },
+          "monthToDate": {
+            "type": "string",
+            "description": "Your month so far that `currentTier` comes from: a whole count for\nmonthly_count, a decimal amount in the fee's currency for\nmonthly_volume; \"\" for amount and none, and when it cannot be read."
+          }
+        },
+        "required": [
+          "fixed",
+          "rate",
+          "minimum",
+          "maximum",
+          "taxMode",
+          "tierBasis",
+          "tiers",
+          "currentTier",
+          "monthToDate"
+        ]
+      },
+      "merchant.payment.v1.InstrumentFeeTier": {
+        "type": "object",
+        "description": "InstrumentFeeTier is one tier of a fee: from `threshold` upward its price\napplies.",
+        "properties": {
+          "threshold": {
+            "type": "string",
+            "description": "Where the tier starts: a whole count for monthly_count (\"100\"), a\ndecimal amount in the fee's currency for monthly_volume and amount.\nTier 1 is \"0\"."
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fixed part of the fee in this tier."
+          },
+          "rate": {
+            "type": "string",
+            "description": "The part of the amount the fee takes in this tier, as a fraction."
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The least the fee takes in this tier; `null` when it has no floor."
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The most the fee takes in this tier; `null` when it has no cap."
+          }
+        },
+        "required": [
+          "threshold",
+          "fixed",
+          "rate",
+          "minimum",
+          "maximum"
+        ]
+      },
       "merchant.payment.v1.ListDisputesResponse": {
         "type": "object",
         "description": "ListDisputesResponse is a page of disputes.",
@@ -6987,6 +9762,37 @@
           "nextCursor": {
             "type": "string",
             "description": "The cursor of the next page; \"\" on the last page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.payment.v1.ListInstrumentsResponse": {
+        "type": "object",
+        "description": "ListInstrumentsResponse is every instrument open to your project\n(API-001 §4.4), in one page.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.Instrument"
+            },
+            "description": "The instruments, by method type, then by code."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Always false: the list is never paged."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Always \"\"."
           }
         },
         "required": [
@@ -7153,12 +9959,18 @@
               }
             ],
             "description": "The payer's phone number: 6 to 20 digits with an optional leading `+`."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The note a supporter left on a support payment link, at most 500\ncharacters; \"\" for none. Read-only: it is ignored when you create a\npayment. It is personal data about your supporter: store and show it\nas you store the payer's name."
           }
         },
         "required": [
           "name",
           "email",
-          "phone"
+          "phone",
+          "message"
         ]
       },
       "merchant.payment.v1.PayerInput": {
@@ -7194,6 +10006,11 @@
               }
             ],
             "description": "The payer's phone number: 6 to 20 digits with an optional leading `+`."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The note a supporter left on a support payment link, at most 500\ncharacters; \"\" for none. Read-only: it is ignored when you create a\npayment. It is personal data about your supporter: store and show it\nas you store the payer's name."
           }
         },
         "additionalProperties": false
@@ -7315,7 +10132,7 @@
             "items": {
               "$ref": "#/components/schemas/merchant.payment.v1.Fee"
             },
-            "description": "What the capture charged you, one line per kind; `[]` until the\npayment is paid. A fee the payer bears is not a line."
+            "description": "What the capture charged you, one line per kind; `[]` until the\npayment is paid. A fee the payer bears is not a line: `feeBearer` says\nwho bore it."
           },
           "net": {
             "anyOf": [
@@ -7383,7 +10200,15 @@
                 "type": "null"
               }
             ],
-            "description": "The merchant's extra fee inside `amount` (price plus this fee); `null`\nwhen the link had none."
+            "description": "The merchant's extra fee inside `amount` (price plus this fee), set by\nthe payment link the payer paid through and kept by the merchant; not\nthe platform's fee, which is in `fees`. `null` when the payment came\nfrom no link or its link had none."
+          },
+          "feeBearer": {
+            "type": "string",
+            "description": "Who bore the platform's fee on the capture: `merchant` (taken from\n`amount`, so it is a `fees` line and `net` is less than `amount`) or\n`payer` (added on top of what the payer paid, so it is not a `fees`\nline). \"\" until the payment is paid, or when the capture charged no\nfee. Accept a value you do not know yet."
+          },
+          "paymentLinkReference": {
+            "type": "string",
+            "description": "The order number of the payment link the payer paid through (its\n`reference`), kept on the payment when it was made; \"\" for a payment\nyou created with this API, whose `reference` is your order number, and\nfor a link without one. Several payments of one link share it."
           }
         },
         "required": [
@@ -7407,7 +10232,9 @@
           "createdAt",
           "paidAt",
           "expiresAt",
-          "platformFee"
+          "platformFee",
+          "feeBearer",
+          "paymentLinkReference"
         ]
       },
       "merchant.payment.v1.PaymentAttempt": {
@@ -7801,7 +10628,7 @@
           },
           "feeBearer": {
             "type": "string",
-            "description": "Who pays the fee on this link (\"merchant\", \"payer\"). Accept a value\nyou do not know yet."
+            "description": "Who the link asked to pay the fee (\"merchant\", \"payer\"). Only an older\nlink, made before links stopped taking this setting, can say \"payer\";\nits payments' fee is yours all the same. Accept a value you do not\nknow yet."
           },
           "platformFee": {
             "anyOf": [
@@ -7812,7 +10639,41 @@
                 "type": "null"
               }
             ],
-            "description": "The extra fee the link adds on top of the price; `null` for none."
+            "description": "The extra fee an older link was set to add on top of the price; `null`\nfor none. No payment adds it any more."
+          },
+          "checkoutTemplate": {
+            "type": "string",
+            "description": "The layout of the payer's page (\"classic\", \"express\", \"support\"). Accept a value\nyou do not know yet."
+          },
+          "support": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkSupport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The settings of a support page; `null` on any other template."
+          },
+          "source": {
+            "type": "string",
+            "description": "Who made the link: `payment_link`, one you or your API key created,\nor `subscription_invoice`, the pay link made with a subscription's\ninvoice. An invoice's link is read-only: it closes with its invoice,\nand close, reopen and cancel answer `409 payment_link_from_subscription`.\nAccept a value you do not know yet."
+          },
+          "invoice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkInvoice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The invoice the link collects, when `source` is\n`subscription_invoice`; `null` otherwise."
+          },
+          "reference": {
+            "type": "string",
+            "description": "Your own order number for the link; \"\" when you gave none."
           }
         },
         "required": [
@@ -7832,12 +10693,57 @@
           "requiredPayerFields",
           "expiredRedirectUrl",
           "feeBearer",
-          "platformFee"
+          "platformFee",
+          "checkoutTemplate",
+          "support",
+          "source",
+          "invoice",
+          "reference"
+        ]
+      },
+      "merchant.payment.v1.PaymentLinkInvoice": {
+        "type": "object",
+        "description": "PaymentLinkInvoice is the subscription invoice a pay link collects.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The invoice's id (`inv_…`)."
+          },
+          "subscriptionId": {
+            "type": "string",
+            "description": "The subscription it bills (`sub_…`)."
+          },
+          "status": {
+            "type": "string",
+            "description": "`open`, `paid`, `void` or `uncollectible`. Accept a value you do not\nknow yet."
+          },
+          "periodStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The period it bills."
+          },
+          "periodEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "subscriptionId",
+          "status",
+          "periodStart",
+          "periodEnd"
         ]
       },
       "merchant.payment.v1.PaymentLinkPlatformFee": {
         "type": "object",
-        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
+        "description": "PaymentLinkPlatformFee is the extra fee an older link was set to add on\ntop of its price: exactly one of `amount` and `rate` is set. No payment\nadds it any more.",
         "properties": {
           "amount": {
             "anyOf": [
@@ -7861,20 +10767,83 @@
           "rate"
         ]
       },
-      "merchant.payment.v1.PaymentLinkPlatformFeeInput": {
+      "merchant.payment.v1.PaymentLinkSupport": {
         "type": "object",
-        "description": "PaymentLinkPlatformFee is the extra fee a link adds on top of its price:\nexactly one of `amount` and `rate` is set.",
+        "description": "PaymentLinkSupport is a support page's settings as they read.",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkSupportPreset"
+            },
+            "description": "The suggested amounts, in the order the page shows them."
+          },
+          "minAmount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The smallest amount a supporter may send."
+          },
+          "messageMaxLength": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The longest note a supporter may leave; 0 when the page takes none."
+          }
+        },
+        "required": [
+          "presets",
+          "minAmount",
+          "messageMaxLength"
+        ]
+      },
+      "merchant.payment.v1.PaymentLinkSupportPreset": {
+        "type": "object",
+        "description": "PaymentLinkSupportPreset is one suggested amount on a support page.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The amount, in the link's currency, positive, at most 2 decimals."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "A short label shown with the amount (\"Coffee\"): at most 40 characters\nonce the spaces around it are trimmed, no control characters. \"\" for\nnone."
+          }
+        },
+        "required": [
+          "amount",
+          "label"
+        ]
+      },
+      "merchant.payment.v1.PaymentLinkSupportPresetInput": {
+        "type": "object",
+        "description": "PaymentLinkSupportPreset is one suggested amount on a support page.",
         "properties": {
           "amount": {
             "$ref": "#/components/schemas/type.v1.MoneyInput",
-            "description": "A fixed fee in the link's currency, positive, at most 2 decimals."
+            "description": "The amount, in the link's currency, positive, at most 2 decimals."
           },
-          "rate": {
+          "label": {
             "type": "string",
-            "maxLength": 16,
-            "description": "A share of the price as a decimal string (\"0.025\" is 2.5%), above 0 and\nat most \"0.10\"."
+            "maxLength": 160,
+            "description": "A short label shown with the amount (\"Coffee\"): at most 40 characters\nonce the spaces around it are trimmed, no control characters. \"\" for\nnone."
           }
         },
+        "required": [
+          "amount"
+        ],
         "additionalProperties": false
       },
       "merchant.payment.v1.PaymentMethod": {
@@ -8158,6 +11127,66 @@
         "required": [
           "object"
         ]
+      },
+      "merchant.payment.v1.SearchPaymentLinksRequest": {
+        "type": "object",
+        "description": "SearchPaymentLinksRequest is a page of your project's payment links that\nmatch a term.",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^\\s*[^\\s\\x00][^\\x00]*[^\\s\\x00]\\s*$",
+            "minLength": 1,
+            "description": "The term: part of a link's name (case ignored), a whole order number\n(`reference`, exact) or a whole link id (`pl_…`). Required; at most 100 characters, at least 2 once the spaces\naround it are trimmed, and no NUL."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "const": ""
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "closed",
+                  "expired"
+                ]
+              }
+            ],
+            "description": "Only links in this status, as in ListPaymentLinks: active, closed or\nexpired. Omit it for every listed link."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Page size, at most 100; 0 or omitted means 20."
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The `nextCursor` of the previous page, sent with the same term; omit\nit for the first page."
+          },
+          "source": {
+            "anyOf": [
+              {
+                "const": ""
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "payment_link",
+                  "subscription_invoice"
+                ]
+              }
+            ],
+            "description": "Only links of this source: `payment_link` (made by you or your\nAPI key) or `subscription_invoice` (made for a subscription's\ninvoice). Omit it for both."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
       },
       "merchant.payment.v1.Settlement": {
         "type": "object",

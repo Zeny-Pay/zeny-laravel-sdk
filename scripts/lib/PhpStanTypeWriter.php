@@ -23,6 +23,7 @@ final class PhpStanTypeWriter
         'TestFunds' => 'merchant.balance.v1.TestFunds',
         'CreatePaymentParams' => 'merchant.payment.v1.CreatePaymentRequest',
         'CreatePaymentLinkParams' => 'merchant.payment.v1.CreatePaymentLinkRequest',
+        'SearchPaymentLinksParams' => 'merchant.payment.v1.SearchPaymentLinksRequest',
         'CreatePayoutParams' => 'merchant.payout.v1.CreatePayoutRequest',
         'CreateTestFundsParams' => 'merchant.balance.v1.CreateTestFundsRequest',
         'ApiErrorBody' => 'Error',

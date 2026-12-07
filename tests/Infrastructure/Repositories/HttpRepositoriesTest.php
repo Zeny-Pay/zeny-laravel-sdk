@@ -19,7 +19,7 @@ function sent(RequestSpec $spec): array
 
 $amount = ['value' => '150000', 'currency' => 'IDR'];
 $key = new RequestOptions('k-1');
-$link = ['name' => 'Order #1042', 'amount' => $amount, 'instruments' => ['QRIS'], 'successRedirectUrl' => 'https://shop.example/thanks', 'description' => 'Two coffees', 'maxPayments' => 1, 'requiredPayerFields' => ['name', 'email'], 'expiredRedirectUrl' => 'https://shop.example/expired', 'feeBearer' => 'payer', 'platformFee' => ['rate' => '0.025']];
+$link = ['name' => 'Order #1042', 'amount' => $amount, 'instruments' => ['QRIS'], 'successRedirectUrl' => 'https://shop.example/thanks', 'description' => 'Two coffees', 'maxPayments' => 1, 'requiredPayerFields' => ['name', 'email'], 'expiredRedirectUrl' => 'https://shop.example/expired', 'reference' => 'INV-1042'];
 $payout = ['reference' => 'po-1', 'beneficiary' => 'ben_1', 'amount' => $amount];
 
 /** @var array<string, array{Closure(FakeTransport): mixed, array{string, string, array<string, string|int|null>, array<string, mixed>|null, string|null}}> $cases */
@@ -51,6 +51,10 @@ $cases = [
     'paymentLinks.list without filters' => [
         fn (FakeTransport $t) => (new HttpPaymentLinkRepository($t))->list(),
         ['GET', '/payment-links', [], null, null],
+    ],
+    'paymentLinks.search' => [
+        fn (FakeTransport $t) => (new HttpPaymentLinkRepository($t))->search(['query' => 'INV-1042', 'status' => 'active', 'limit' => 10]),
+        ['POST', '/payment-links/search', [], ['query' => 'INV-1042', 'status' => 'active', 'limit' => 10], null],
     ],
     'paymentLinks.close' => [
         fn (FakeTransport $t) => (new HttpPaymentLinkRepository($t))->close('pl_1'),

@@ -80,6 +80,7 @@ namespace Zeny\Generated;
  *     customerId?: string,
  *     planId?: string,
  *     collectionMode?: 'send_invoice'|'charge_automatically',
+ *     billingStartsAt?: string,
  * }
  * @phpstan-type S_merchant_billing_v1_Customer array{
  *     id: string,
@@ -190,6 +191,143 @@ namespace Zeny\Generated;
  * @phpstan-type S_merchant_billing_v1_SubscriptionEvent_Data array{
  *     object: S_merchant_billing_v1_Subscription,
  * }
+ * @phpstan-type S_merchant_business_v1_CreateSubBusinessRequest array{
+ *     name?: string,
+ *     category?: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_ListSubBusinessesResponse array{
+ *     object: string,
+ *     data: list<S_merchant_business_v1_SubBusiness>,
+ *     hasMore: bool,
+ *     nextCursor: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusiness array{
+ *     id: string,
+ *     object: string,
+ *     merchantNumber: string,
+ *     name: string,
+ *     entityType: string,
+ *     status: string,
+ *     createdAt: string|null,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessApiKey array{
+ *     id: string,
+ *     object: string,
+ *     name: string,
+ *     subBusinessId: string,
+ *     projectId: string,
+ *     mode: string,
+ *     prefix: string,
+ *     secret: string,
+ *     createdAt: string|null,
+ *     revokedAt: string|null,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerification array{
+ *     object: string,
+ *     status: string,
+ *     tier: string,
+ *     submission: S_merchant_business_v1_SubBusinessVerificationSubmission|null,
+ *     lastAttempt: S_merchant_business_v1_SubBusinessVerificationSubmission|null,
+ *     draft: S_merchant_business_v1_SubBusinessVerificationDraft|null,
+ *     completeness: S_merchant_business_v1_SubBusinessVerificationCompleteness|null,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationCheck array{
+ *     kind: string,
+ *     outcome: string,
+ *     detail: string,
+ *     score: string,
+ *     checkedAt: string|null,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationCompleteness array{
+ *     done: int,
+ *     total: int,
+ *     percent: int,
+ *     missing: list<S_merchant_business_v1_SubBusinessVerificationMissingItem>,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationDocument array{
+ *     id: string,
+ *     kind: string,
+ *     personId: string,
+ *     contentType: string,
+ *     sizeBytes: int,
+ *     uploadedAt: string|null,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationDraft array{
+ *     businessName: string,
+ *     category: string,
+ *     updatedAt: string|null,
+ *     people: list<S_merchant_business_v1_SubBusinessVerificationPerson>,
+ *     documents: list<S_merchant_business_v1_SubBusinessVerificationDocument>,
+ *     requirements: list<S_merchant_business_v1_SubBusinessVerificationRequirement>,
+ *     missing: list<S_merchant_business_v1_SubBusinessVerificationMissingItem>,
+ *     businessUrl: string,
+ *     country: string,
+ *     registrationNumber: string,
+ *     wizard: S_merchant_business_v1_SubBusinessVerificationWizard|null,
+ *     shareholders: list<S_merchant_business_v1_SubBusinessVerificationShareholder>,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationMissingItem array{
+ *     kind: string,
+ *     role: string,
+ *     personId: string,
+ *     field: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationPerson array{
+ *     id: string,
+ *     name: string,
+ *     role: string,
+ *     ownershipPct: string,
+ *     idType: string,
+ *     nationality: string,
+ *     aliases: string,
+ *     phone: string,
+ *     ownerBasis: list<string>,
+ *     personId: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationRequirement array{
+ *     kind: string,
+ *     roles: list<string>,
+ *     optional: bool,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationReturnedItem array{
+ *     kind: string,
+ *     personId: string,
+ *     personName: string,
+ *     personRole: string,
+ *     missing: bool,
+ *     reason: string,
+ *     note: string,
+ *     personIdType: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationShareholder array{
+ *     id: string,
+ *     name: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationSubmission array{
+ *     status: string,
+ *     businessName: string,
+ *     category: string,
+ *     submittedAt: string|null,
+ *     decidedAt: string|null,
+ *     reviewerNote: string,
+ *     failure: S_type_v1_Failure|null,
+ *     checks: list<S_merchant_business_v1_SubBusinessVerificationCheck>,
+ *     returned: list<S_merchant_business_v1_SubBusinessVerificationReturnedItem>,
+ *     businessUrl: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationWizard array{
+ *     legalForm: string,
+ *     tradeName: string,
+ *     businessPhone: string,
+ *     industry: string,
+ *     productDescription: string,
+ *     opsCountry: string,
+ *     opsAddressLine: string,
+ *     opsCity: string,
+ *     opsPostalCode: string,
+ *     representativeId: string,
+ *     payoutAccountId: string,
+ * }
  * @phpstan-type S_merchant_payment_v1_CardMethod array{
  *     wallet: string,
  * }
@@ -203,8 +341,14 @@ namespace Zeny\Generated;
  *     maxPayments?: int,
  *     requiredPayerFields?: list<'name'|'email'|'phone'>,
  *     expiredRedirectUrl?: string,
- *     feeBearer?: ''|'merchant'|'payer',
- *     platformFee?: S_merchant_payment_v1_PaymentLinkPlatformFeeInput,
+ *     checkoutTemplate?: ''|'classic'|'express'|'support',
+ *     support?: S_merchant_payment_v1_CreatePaymentLinkSupport,
+ *     reference?: string,
+ * }
+ * @phpstan-type S_merchant_payment_v1_CreatePaymentLinkSupport array{
+ *     presets?: list<S_merchant_payment_v1_PaymentLinkSupportPresetInput>,
+ *     minAmount: S_type_v1_MoneyInput,
+ *     messageMaxLength?: int,
  * }
  * @phpstan-type S_merchant_payment_v1_CreatePaymentRequest array{
  *     reference: string,
@@ -255,9 +399,40 @@ namespace Zeny\Generated;
  *     type: string,
  *     amount: S_type_v1_Money|null,
  * }
+ * @phpstan-type S_merchant_payment_v1_Instrument array{
+ *     object: string,
+ *     code: string,
+ *     name: string,
+ *     methodType: string,
+ *     fee: S_merchant_payment_v1_InstrumentFee|null,
+ * }
+ * @phpstan-type S_merchant_payment_v1_InstrumentFee array{
+ *     fixed: S_type_v1_Money|null,
+ *     rate: string,
+ *     minimum: S_type_v1_Money|null,
+ *     maximum: S_type_v1_Money|null,
+ *     taxMode: string,
+ *     tierBasis: string,
+ *     tiers: list<S_merchant_payment_v1_InstrumentFeeTier>,
+ *     currentTier: int,
+ *     monthToDate: string,
+ * }
+ * @phpstan-type S_merchant_payment_v1_InstrumentFeeTier array{
+ *     threshold: string,
+ *     fixed: S_type_v1_Money|null,
+ *     rate: string,
+ *     minimum: S_type_v1_Money|null,
+ *     maximum: S_type_v1_Money|null,
+ * }
  * @phpstan-type S_merchant_payment_v1_ListDisputesResponse array{
  *     object: string,
  *     data: list<S_merchant_payment_v1_Dispute>,
+ *     hasMore: bool,
+ *     nextCursor: string,
+ * }
+ * @phpstan-type S_merchant_payment_v1_ListInstrumentsResponse array{
+ *     object: string,
+ *     data: list<S_merchant_payment_v1_Instrument>,
  *     hasMore: bool,
  *     nextCursor: string,
  * }
@@ -289,11 +464,13 @@ namespace Zeny\Generated;
  *     name: string,
  *     email: string,
  *     phone: string,
+ *     message: string,
  * }
  * @phpstan-type S_merchant_payment_v1_PayerInput array{
  *     name?: string,
  *     email?: string,
  *     phone?: string,
+ *     message?: string,
  * }
  * @phpstan-type S_merchant_payment_v1_Payment array{
  *     id: string,
@@ -317,6 +494,8 @@ namespace Zeny\Generated;
  *     paidAt: string|null,
  *     expiresAt: string|null,
  *     platformFee: S_type_v1_Money|null,
+ *     feeBearer: string,
+ *     paymentLinkReference: string,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentAttempt array{
  *     id: string,
@@ -375,14 +554,35 @@ namespace Zeny\Generated;
  *     expiredRedirectUrl: string,
  *     feeBearer: string,
  *     platformFee: S_merchant_payment_v1_PaymentLinkPlatformFee|null,
+ *     checkoutTemplate: string,
+ *     support: S_merchant_payment_v1_PaymentLinkSupport|null,
+ *     source: string,
+ *     invoice: S_merchant_payment_v1_PaymentLinkInvoice|null,
+ *     reference: string,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkInvoice array{
+ *     id: string,
+ *     subscriptionId: string,
+ *     status: string,
+ *     periodStart: string|null,
+ *     periodEnd: string|null,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentLinkPlatformFee array{
  *     amount: S_type_v1_Money|null,
  *     rate: string,
  * }
- * @phpstan-type S_merchant_payment_v1_PaymentLinkPlatformFeeInput array{
- *     amount?: S_type_v1_MoneyInput,
- *     rate?: string,
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkSupport array{
+ *     presets: list<S_merchant_payment_v1_PaymentLinkSupportPreset>,
+ *     minAmount: S_type_v1_Money|null,
+ *     messageMaxLength: int,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkSupportPreset array{
+ *     amount: S_type_v1_Money|null,
+ *     label: string,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkSupportPresetInput array{
+ *     amount: S_type_v1_MoneyInput,
+ *     label?: string,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentMethod array{
  *     type: string,
@@ -417,6 +617,13 @@ namespace Zeny\Generated;
  * }
  * @phpstan-type S_merchant_payment_v1_RefundEvent_Data array{
  *     object: S_merchant_payment_v1_Refund,
+ * }
+ * @phpstan-type S_merchant_payment_v1_SearchPaymentLinksRequest array{
+ *     query: string,
+ *     status?: ''|'active'|'closed'|'expired',
+ *     limit?: int,
+ *     cursor?: string,
+ *     source?: ''|'payment_link'|'subscription_invoice',
  * }
  * @phpstan-type S_merchant_payment_v1_Settlement array{
  *     status: string,
@@ -562,6 +769,7 @@ namespace Zeny\Generated;
  * @phpstan-type TestFunds S_merchant_balance_v1_TestFunds
  * @phpstan-type CreatePaymentParams S_merchant_payment_v1_CreatePaymentRequest
  * @phpstan-type CreatePaymentLinkParams S_merchant_payment_v1_CreatePaymentLinkRequest
+ * @phpstan-type SearchPaymentLinksParams S_merchant_payment_v1_SearchPaymentLinksRequest
  * @phpstan-type CreatePayoutParams S_merchant_payout_v1_CreatePayoutRequest
  * @phpstan-type CreateTestFundsParams S_merchant_balance_v1_CreateTestFundsRequest
  * @phpstan-type ApiErrorBody S_Error
@@ -584,6 +792,7 @@ namespace Zeny\Generated;
  *     createdTo?: string,
  *     limit?: int,
  *     cursor?: string,
+ *     source?: ''|'payment_link'|'subscription_invoice',
  * }
  * @phpstan-type ZenyEventType 'dispute.closed'|'dispute.opened'|'invoice.created'|'invoice.paid'|'invoice.payment_failed'|'invoice.uncollectible'|'payment.expired'|'payment.paid'|'payment_attempt.failed'|'payout.canceled'|'payout.failed'|'payout.paid'|'payout.rejected'|'refund.failed'|'refund.rejected'|'refund.succeeded'|'subscription.activated'|'subscription.canceled'|'subscription.past_due'|'subscription.unpaid'|'webhook.signature_check'|'webhook.test'
  * @phpstan-type ZenyEvent array{

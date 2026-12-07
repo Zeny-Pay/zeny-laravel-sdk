@@ -100,7 +100,13 @@ test('details keep only well-formed entries', function (): void {
     ];
 
     expect(MapError::map(400, errorBody('invalid_request', ['details' => $details]), null)->details)
-        ->toBe([['param' => 'amount', 'code' => 'too_small', 'message' => 'too small']]);
+        ->toBe([['param' => 'amount', 'code' => 'too_small', 'message' => 'too small', 'id' => null]]);
+});
+
+test('a detail keeps the id of the object it points at', function (): void {
+    $taken = ['param' => 'reference', 'code' => 'duplicate_reference', 'message' => 'used', 'id' => 'pl_1'];
+
+    expect(MapError::map(409, errorBody('conflict', ['details' => [$taken]]), null)->details)->toBe([$taken]);
 });
 
 test('details that are not a list become empty', function (): void {
