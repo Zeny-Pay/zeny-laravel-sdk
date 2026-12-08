@@ -6,6 +6,7 @@
 - New `paymentLinks()->search(['query' => ...])` finds links by part of their name, a whole order number or a whole `pl_` id. New type `SearchPaymentLinksParams`. A class of yours that implements `PaymentLinkRepository` needs a `search` method.
 - An error detail gains `id`: the public id of an existing object the item points at, or `null`.
 - Breaking: `paymentLinks()->create` no longer takes `feeBearer` or `platformFee`. No payment adds a fee on top of its price any more; the API refuses both fields. A link still reads them when it was made before.
+- `constructEvent` accepts `sub_business.verified`, `sub_business.rejected` and `sub_business.action_required`, and the contract snapshot has the sub-business verification routes (types only, no client methods).
 - Contract snapshot refreshed: links also carry `checkoutTemplate`, `support`, `source` and `invoice`, `list` takes `source`, and payments carry `feeBearer`.
 
 ## 1.2.0

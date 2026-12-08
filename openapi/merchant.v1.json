@@ -35,12 +35,24 @@
       "description": "Sub-businesses: your clients, onboarded through your platform.\nOnly a business we have switched on as a platform may call these routes;\nany other key answers `403 platform_not_enabled`.\n\nAuthenticate with `Authorization: Bearer sk_…`."
     },
     {
+      "name": "SubBusinessPayoutAccountService",
+      "description": "The bank account a sub-business is paid out to.\n\nA sub-business's balance is withdrawn only to an account in its own legal\nname: add the account here, name it on the verification draft\n(`payoutAccountId`), and once our team approves the verification and the\nholder name matches the business's legal name, it becomes the primary\npayout account. An account in anyone else's name, your platform's\nincluded, never becomes one. Only a business we have switched on as a\nplatform may call this route (`403 platform_not_enabled`).\n\nAuthenticate with `Authorization: Bearer sk_…`."
+    },
+    {
       "name": "SubBusinessVerificationService",
-      "description": "A sub-business's verification, put together by its platform.\n\nThe same requests and rules as a business's own verification, for one of\nyour sub-businesses. Only a business we have switched on as a platform\nmay call these routes (`403 platform_not_enabled`); another platform's\nsub-business, or an id that is not one of yours, answers\n`404 sub_business_not_found`. Sending the verification for review, with\nyour client's consent record, comes later.\n\nAuthenticate with `Authorization: Bearer sk_…`."
+      "description": "A sub-business's verification, put together by its platform.\n\nThe same requests and rules as a business's own verification, for one of\nyour sub-businesses. Only a business we have switched on as a platform\nmay call these routes (`403 platform_not_enabled`); another platform's\nsub-business, or an id that is not one of yours, answers\n`404 sub_business_not_found`. Sending the verification for review needs\nyour client's consent record: when they agreed, from which address, and to\nwhich version of the consent text.\n\nAuthenticate with `Authorization: Bearer sk_…`."
     },
     {
       "name": "SubBusinessVerificationShareholderService",
       "description": "The shareholders a sub-business declares by name only on its wizard\nverification: those holding 25% or less, or a CV's limited partners.\n\nAuthenticate with `Authorization: Bearer sk_…`."
+    },
+    {
+      "name": "SubBusinessVerificationPapersService",
+      "description": "The details a sub-business's papers say, typed by its platform on a\nwizard draft (ADR-0059): the business's licence and tax numbers, founding\ndate and place, registered address, village and merchant category, and\neach person's birth place and date, home address, sex and occupation. A\nreviewer checks them against the uploaded papers before deciding. While\na wizard draft asks for them, `missing` names `registered_papers`,\n`registered_village`, `merchant_category` and `person_papers` (with\n`personId`), and the draft cannot be sent without them. Not available to\nevery platform yet (`400 feature_unavailable`).\n\nAuthenticate with `Authorization: Bearer sk_…`."
+    },
+    {
+      "name": "VerificationReferenceService",
+      "description": "The reference lists a platform picks from while typing a sub-business's\npapers (SubBusinessVerificationPapersService): Indonesia's villages by\ntheir Kemendagri code and the merchant category codes (MCC). Public data\nembedded in the server, the same lists a reviewer checks them against.\n\nAuthenticate with `Authorization: Bearer sk_…`."
     },
     {
       "name": "DisputeService",
@@ -2459,7 +2471,7 @@
           "PayoutService"
         ],
         "summary": "Create payout",
-        "description": "Requests a payout and reserves its money (`debit`) from the project's\navailable balance. The `reference` is your own id and is unique in the\nproject; reusing it answers `409 duplicate_reference`, with the existing\npayout's id in `error.details[0].id`. The beneficiary must exist\n(`404 beneficiary_not_found`), not be deleted (`409\nbeneficiary_deleted`) and have a passing name check\n(`409 name_check_required`, `409 name_check_failed`; `409\nname_check_pending` while staff verify the account by hand). The balance must\ncover the debit (`409 insufficient_balance`), and the amount the fee\nwhen the beneficiary bears it (`400 amount_below_fee`). A merchant that\ncannot send money now is `403 merchant_not_live`, an archived project\n`403 project_archived`, and a merchant that owes the platform\n`409 outstanding_debt`.",
+        "description": "Requests a payout and reserves its money (`debit`) from the project's\navailable balance. The `reference` is your own id and is unique in the\nproject; reusing it answers `409 duplicate_reference`, with the existing\npayout's id in `error.details[0].id`. The beneficiary must exist\n(`404 beneficiary_not_found`), not be deleted (`409\nbeneficiary_deleted`) and have a passing name check\n(`409 name_check_required`, `409 name_check_failed`; `409\nname_check_pending` while staff verify the account by hand). The balance must\ncover the debit (`409 insufficient_balance`), and the amount the fee\nwhen the beneficiary bears it (`400 amount_below_fee`). A merchant that\ncannot send money now is `403 merchant_not_live`, an archived project\n`403 project_archived`, and a merchant that owes the platform\n`409 outstanding_debt`. A sub-business cannot pay out to an account its\nplatform has saved (`400 platform_account_not_allowed`).",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -3567,6 +3579,128 @@
         }
       }
     },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/payout-accounts": {
+      "post": {
+        "operationId": "SubBusinessPayoutAccountService_CreateSubBusinessPayoutAccount",
+        "tags": [
+          "SubBusinessPayoutAccountService"
+        ],
+        "summary": "Create sub business payout account",
+        "description": "Adds a bank account for the sub-business. An account it already has is\n`409 beneficiary_exists`, with that account's id in `details[0].id`, so a\nretry after a lost answer finds the one it made; past the business's caps\non saving accounts is `429 beneficiary_limit_reached`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "CreateSubBusinessPayoutAccountRequest is a bank account of the sub-business.",
+                "properties": {
+                  "bankCode": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9_]{1,20}$",
+                    "description": "Our code of the bank (\"BCA\", \"BNI\", \"MANDIRI\"): 1 to 20 capital letters,\ndigits or underscores."
+                  },
+                  "accountNumber": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[0-9 -]+$",
+                    "description": "The account number as written: 5 to 34 digits once spaces and dashes are\ndropped (`400 invalid_account_number` otherwise). It is sealed when saved\nand never answered; the account shows its last four digits."
+                  },
+                  "holderName": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The account holder's name as the bank has it: 1 to 100 characters, no\ncontrol characters. It must be the sub-business's legal name for the\naccount to become its payout account."
+                  }
+                },
+                "required": [
+                  "holderName"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessPayoutAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 10,
+          "windowSeconds": 60
+        }
+      }
+    },
     "/api/merchant/v1/sub-businesses/{subBusinessId}/verification": {
       "get": {
         "operationId": "SubBusinessVerificationService_GetSubBusinessVerification",
@@ -3887,7 +4021,7 @@
           "SubBusinessVerificationService"
         ],
         "summary": "Save sub business verification draft",
-        "description": "Starts the sub-business's verification as a draft, or changes the\nlegal name, category and web address of its draft. A changed category\nremoves the draft's people and documents. A business already verified\nis `409 business_already_verified`, one in review\n`409 verification_pending`, and 3 verifications refused in 30 days\n`403 verification_attempts_exhausted` (contact support). The payout\naccount is named in a later version of this route.",
+        "description": "Starts the sub-business's verification as a draft, or changes the\nlegal name, category and web address of its draft. A changed category\nremoves the draft's people and documents. A business already verified\nis `409 business_already_verified`, one in review\n`409 verification_pending`, and 3 verifications refused in 30 days\n`403 verification_attempts_exhausted` (contact support). The payout\naccount is one the platform added for the sub-business\n(`POST .../payout-accounts`); another id is `404 beneficiary_not_found`.",
         "parameters": [
           {
             "name": "subBusinessId",
@@ -4013,6 +4147,11 @@
                     "maxLength": 10,
                     "pattern": "^[A-Za-z0-9 \\-]*$",
                     "description": "The operating address's postal code."
+                  },
+                  "payoutAccountId": {
+                    "type": "string",
+                    "pattern": "^(ben_[0-9a-f-]{36})?$",
+                    "description": "Optional: the payout account (`ben_…`) added for the sub-business\n(`POST .../payout-accounts`). It becomes the primary payout account once\nthe verification is approved and the account is in the business's own\nlegal name. Stored only with `legal_form`."
                   }
                 },
                 "required": [
@@ -4064,6 +4203,167 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/draft/papers": {
+      "post": {
+        "operationId": "SubBusinessVerificationPapersService_SaveSubBusinessVerificationPapers",
+        "tags": [
+          "SubBusinessVerificationPapersService"
+        ],
+        "summary": "Save sub business verification papers",
+        "description": "Saves the sub-business's papers as typed from them. Saving again\nreplaces them; the tax number is never answered back\n(`taxNumberSaved`). A draft without a legal form is\n`400 invalid_legal_form`; details that do not read are\n`400 invalid_kyb_papers`, `400 unknown_region`,\n`400 region_not_allowed_abroad` or `400 unknown_merchant_category`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "SaveSubBusinessVerificationPapersRequest is the sub-business's papers as\ntyped from them.",
+                "properties": {
+                  "licenseNumber": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The business licence number (NIB, or the registry number abroad)."
+                  },
+                  "taxNumber": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "description": "The tax number (NPWP); required for an Indonesian business."
+                  },
+                  "incorporatedOn": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "minLength": 1,
+                    "description": "The founding day, YYYY-MM-DD, in the past."
+                  },
+                  "incorporationPlace": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "Where it was founded."
+                  },
+                  "registeredAddressLine": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The registered address's street line; its country is the draft's."
+                  },
+                  "registeredCity": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "The registered address's city."
+                  },
+                  "registeredPostalCode": {
+                    "type": "string",
+                    "maxLength": 10,
+                    "pattern": "^[A-Za-z0-9 \\-]*$",
+                    "description": "The registered address's postal code: 5 digits in Indonesia, optional\nabroad."
+                  },
+                  "registeredRegionCode": {
+                    "type": "string",
+                    "pattern": "^([0-9]{2}\\.[0-9]{2}\\.[0-9]{2}\\.[0-9]{4})?$",
+                    "description": "The registered village's Kemendagri code from\nVerificationReferenceService.SearchVerificationRegions, such as\n31.71.01.1001; empty abroad. Listed as missing until given in\nIndonesia."
+                  },
+                  "merchantCategoryCode": {
+                    "type": "string",
+                    "pattern": "^([0-9]{4})?$",
+                    "description": "The merchant category code (MCC) from\nVerificationReferenceService.SearchVerificationMerchantCategories.\nListed as missing until given."
+                  }
+                },
+                "required": [
+                  "licenseNumber",
+                  "incorporatedOn",
+                  "incorporationPlace",
+                  "registeredAddressLine",
+                  "registeredCity"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/RateLimit"
@@ -4368,6 +4668,265 @@
         },
         "x-rate-limit": {
           "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/people/{personId}/papers": {
+      "post": {
+        "operationId": "SubBusinessVerificationPapersService_SaveSubBusinessVerificationPersonPapers",
+        "tags": [
+          "SubBusinessVerificationPapersService"
+        ],
+        "summary": "Save sub business verification person papers",
+        "description": "Saves one person's papers as typed from their ID, written for every\nrole of the person. The birth date and home address are never answered\nback (`papersSaved`). Saving again replaces them. A person the draft\ndoes not hold is `404 verification_person_not_found`; details that do\nnot read are `400 invalid_person_papers`; otherwise as\nSaveSubBusinessVerificationPapers.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^kpr_[0-9a-f-]{36}$"
+            },
+            "description": "The person's id (`kpr_…`), any of their rows."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "SaveSubBusinessVerificationPersonPapersRequest is one person's papers as\ntyped from their ID.",
+                "properties": {
+                  "birthPlace": {
+                    "type": "string",
+                    "maxLength": 400,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "Where they were born."
+                  },
+                  "birthDate": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "minLength": 1,
+                    "description": "Their birth date, YYYY-MM-DD."
+                  },
+                  "homeAddress": {
+                    "type": "string",
+                    "maxLength": 400,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "Their home address as on the ID."
+                  },
+                  "sex": {
+                    "type": "string",
+                    "enum": [
+                      "male",
+                      "female"
+                    ],
+                    "minLength": 1,
+                    "description": "male or female, as on the ID."
+                  },
+                  "occupation": {
+                    "type": "string",
+                    "maxLength": 400,
+                    "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+                    "minLength": 1,
+                    "description": "Their occupation as on the ID."
+                  }
+                },
+                "required": [
+                  "birthPlace",
+                  "birthDate",
+                  "homeAddress",
+                  "sex",
+                  "occupation"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 30,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/sub-businesses/{subBusinessId}/verification/send": {
+      "post": {
+        "operationId": "SubBusinessVerificationService_SendSubBusinessVerification",
+        "tags": [
+          "SubBusinessVerificationService"
+        ],
+        "summary": "Send sub business verification",
+        "description": "Sends the sub-business's complete draft for review, with your client's\nconsent to how their identity documents are processed. Automated checks\nrun first, then our team reviews; the verification returned shows where\nit stands. A draft that still lacks something is\n`409 verification_incomplete`; consent older than 30 days, dated in the\nfuture, or from an address that is not public is\n`400 client_consent_invalid`; a consent text version other than the\ncurrent one is `400 consent_required`.",
+        "parameters": [
+          {
+            "name": "subBusinessId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^biz_[0-9a-f-]{36}$"
+            },
+            "description": "The sub-business's id (`biz_…`)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "SendSubBusinessVerificationRequest sends the sub-business's draft.",
+                "properties": {
+                  "consent": {
+                    "$ref": "#/components/schemas/merchant.business.v1.SubBusinessClientConsent",
+                    "description": "Your client's consent, as you recorded it when they agreed."
+                  }
+                },
+                "required": [
+                  "consent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resource.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.write"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 10,
           "windowSeconds": 60
         }
       }
@@ -5421,6 +5980,195 @@
         },
         "x-rate-limit": {
           "max": 600,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/verification-merchant-categories": {
+      "get": {
+        "operationId": "VerificationReferenceService_SearchVerificationMerchantCategories",
+        "tags": [
+          "VerificationReferenceService"
+        ],
+        "summary": "Search verification merchant categories",
+        "description": "Finds the merchant category codes (MCC, ISO 18245) whose code or name\nholds every word of `query`, in code order, for typing what a business\nsells. An empty query lists the first codes.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$"
+            },
+            "description": "The words or code to find, such as \"restoran\" or \"5812\"; empty lists the\nfirst codes."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "description": "At most this many, up to 50; 0 or omitted means 20."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.ListVerificationMerchantCategoriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 120,
+          "windowSeconds": 60
+        }
+      }
+    },
+    "/api/merchant/v1/verification-regions": {
+      "get": {
+        "operationId": "VerificationReferenceService_SearchVerificationRegions",
+        "tags": [
+          "VerificationReferenceService"
+        ],
+        "summary": "Search verification regions",
+        "description": "Finds the villages (kelurahan/desa) whose name, district, city or\nprovince hold every word of `query`, villages named by it first, for\ntyping a business's registered village. The list is public reference\ndata embedded in the server; a query under 3 characters is refused\nwith a 400.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100,
+              "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$"
+            },
+            "description": "The words to find, such as \"menteng jakarta\"; at least 3 characters."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "description": "At most this many, up to 50; 0 or omitted means 20."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the list.",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/merchant.business.v1.ListVerificationRegionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Authentication"
+          },
+          "403": {
+            "$ref": "#/components/responses/Permission"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimit"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-auth": {
+          "principalKinds": [
+            "api_key"
+          ],
+          "scope": "project",
+          "permissions": [
+            "project.sub_businesses.read"
+          ]
+        },
+        "x-rate-limit": {
+          "max": 120,
           "windowSeconds": 60
         }
       }
@@ -6568,6 +7316,222 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/merchant.payment.v1.RefundEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "sub_business.action_required": {
+      "post": {
+        "summary": "sub_business.action_required",
+        "description": "SubBusinessEvent is the body of a webhook about one of your\nsub-businesses' verification. It arrives as a signed POST to the\nendpoints of the project whose key created the sub-business.\n`sub_business.verified`: we approved its verification, and it is `live`\nwhile your platform is. `sub_business.rejected`: we rejected it; it may\nsend a new one. `sub_business.action_required`: we asked for some\ndocuments again. Read `GET /sub-businesses/{id}/verification` for the\nreviewer's note and the documents asked for.\n\nThe body's `type` and the `Webhook-Event` header are `sub_business.action_required`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "sub_business.action_required"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "sub_business.rejected": {
+      "post": {
+        "summary": "sub_business.rejected",
+        "description": "SubBusinessEvent is the body of a webhook about one of your\nsub-businesses' verification. It arrives as a signed POST to the\nendpoints of the project whose key created the sub-business.\n`sub_business.verified`: we approved its verification, and it is `live`\nwhile your platform is. `sub_business.rejected`: we rejected it; it may\nsend a new one. `sub_business.action_required`: we asked for some\ndocuments again. Read `GET /sub-businesses/{id}/verification` for the\nreviewer's note and the documents asked for.\n\nThe body's `type` and the `Webhook-Event` header are `sub_business.rejected`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "sub_business.rejected"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer once the event is stored; without a `2xx` it is tried again, up to 12 times over 10 to 20 hours."
+          }
+        }
+      }
+    },
+    "sub_business.verified": {
+      "post": {
+        "summary": "sub_business.verified",
+        "description": "SubBusinessEvent is the body of a webhook about one of your\nsub-businesses' verification. It arrives as a signed POST to the\nendpoints of the project whose key created the sub-business.\n`sub_business.verified`: we approved its verification, and it is `live`\nwhile your platform is. `sub_business.rejected`: we rejected it; it may\nsend a new one. `sub_business.action_required`: we asked for some\ndocuments again. Read `GET /sub-businesses/{id}/verification` for the\nreviewer's note and the documents asked for.\n\nThe body's `type` and the `Webhook-Event` header are `sub_business.verified`. Verify `Webhook-Signature` over the raw body before you trust it, store the event under its `id`, then answer any `2xx`.",
+        "parameters": [
+          {
+            "name": "Webhook-Signature",
+            "in": "header",
+            "required": true,
+            "description": "`sha256=` and the lowercase hex HMAC-SHA256 of `Webhook-Timestamp`, a period and the raw body, keyed with the whole endpoint secret (`whsec_…` included).",
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "Webhook-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this try was signed, in Unix seconds: reject one more than five minutes old.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "Webhook-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event type, the body's `type`.",
+            "schema": {
+              "type": "string",
+              "const": "sub_business.verified"
+            }
+          },
+          {
+            "name": "Webhook-Id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the body's `id` (`evt_…`): the same on every try.",
+            "schema": {
+              "type": "string",
+              "pattern": "^evt_"
+            }
+          },
+          {
+            "name": "Webhook-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "This delivery's id: one per endpoint the event goes to. Never deduplicate on it; use `Webhook-Id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessEvent"
               }
             }
           }
@@ -8213,6 +9177,68 @@
           "nextCursor"
         ]
       },
+      "merchant.business.v1.ListVerificationMerchantCategoriesResponse": {
+        "type": "object",
+        "description": "ListVerificationMerchantCategoriesResponse is the categories found (API-001\n§4.4): one page, with has_more when more matched.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.VerificationMerchantCategory"
+            },
+            "description": "The categories, in code order."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether more categories matched than were returned."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Always \"\": a search answers one page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "merchant.business.v1.ListVerificationRegionsResponse": {
+        "type": "object",
+        "description": "ListVerificationRegionsResponse is the villages found (API-001 §4.4): one page,\nwith has_more when more matched; narrow the query to see them.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"list\"."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.business.v1.VerificationRegion"
+            },
+            "description": "The villages, those named by the query first."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether more villages matched than were returned."
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Always \"\": a search answers one page."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
       "merchant.business.v1.SubBusiness": {
         "type": "object",
         "description": "SubBusiness is one of your clients, a business of its own with us.",
@@ -8324,6 +9350,159 @@
           "secret",
           "createdAt",
           "revokedAt"
+        ]
+      },
+      "merchant.business.v1.SubBusinessClientConsent": {
+        "type": "object",
+        "description": "SubBusinessClientConsent is your client's agreement to how their identity\ndocuments are processed, as your platform showed them our consent text.",
+        "properties": {
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When your client agreed: within the last 30 days, not in the future."
+          },
+          "ip": {
+            "type": "string",
+            "description": "The public IP address your client agreed from, IPv4 or IPv6."
+          },
+          "termsVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "The version of the consent text your client agreed to; the current one\nis `2026-11-18`."
+          }
+        },
+        "required": [
+          "acceptedAt"
+        ],
+        "additionalProperties": false
+      },
+      "merchant.business.v1.SubBusinessEvent": {
+        "type": "object",
+        "description": "SubBusinessEvent is the body of a webhook about one of your\nsub-businesses' verification. It arrives as a signed POST to the\nendpoints of the project whose key created the sub-business.\n`sub_business.verified`: we approved its verification, and it is `live`\nwhile your platform is. `sub_business.rejected`: we rejected it; it may\nsend a new one. `sub_business.action_required`: we asked for some\ndocuments again. Read `GET /sub-businesses/{id}/verification` for the\nreviewer's note and the documents asked for.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The event's id (`evt_…`), also sent as `Webhook-Id`: the same on every\ntry. Store events under it, once: one can arrive twice."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"event\"."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sub_business.verified",
+                  "sub_business.rejected",
+                  "sub_business.action_required"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "What happened, as `Webhook-Event` names it."
+          },
+          "apiVersion": {
+            "type": "string",
+            "description": "The API version `data.object` is written in (\"v1\")."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the event was written."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "test"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "live from the production API (`sk_live_` keys), test from the sandbox\n(`sk_test_` keys). Accept a value you do not know yet."
+          },
+          "resourceVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Orders the events of one object: drop an event whose resourceVersion is\nolder than the one you hold. A JSON number, not a string."
+          },
+          "data": {
+            "$ref": "#/components/schemas/merchant.business.v1.SubBusinessEvent.Data",
+            "description": "What the event is about."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "type",
+          "apiVersion",
+          "createdAt",
+          "mode",
+          "resourceVersion",
+          "data"
+        ]
+      },
+      "merchant.business.v1.SubBusinessEvent.Data": {
+        "type": "object",
+        "description": "Data holds the object the event is about.",
+        "properties": {
+          "object": {
+            "$ref": "#/components/schemas/merchant.business.v1.SubBusiness",
+            "description": "The sub-business as `GET /sub-businesses/{id}` answered when the\nevent was written."
+          }
+        },
+        "required": [
+          "object"
+        ]
+      },
+      "merchant.business.v1.SubBusinessPayoutAccount": {
+        "type": "object",
+        "description": "SubBusinessPayoutAccount is a bank account saved for a sub-business.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The account's id (`ben_…`), to name on the verification draft."
+          },
+          "object": {
+            "type": "string",
+            "description": "Always \"payout_account\"."
+          },
+          "bankCode": {
+            "type": "string",
+            "description": "Our code of the bank."
+          },
+          "accountNumberLast4": {
+            "type": "string",
+            "description": "The account number's last four digits."
+          },
+          "holderName": {
+            "type": "string",
+            "description": "The account holder's name, as saved."
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it was saved."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "bankCode",
+          "accountNumberLast4",
+          "holderName",
+          "createdAt"
         ]
       },
       "merchant.business.v1.SubBusinessVerification": {
@@ -8688,7 +9867,7 @@
           },
           "field": {
             "type": "string",
-            "description": "The missing detail of the business step: business_url,\nbusiness_phone, industry, product_description, operational_address,\nrepresentative or payout_account (save that step again with it); \"\"\nfor a person or a document. Accept a value you do not know yet."
+            "description": "The missing detail of the business step: business_url,\nbusiness_phone, industry, product_description, operational_address,\nrepresentative or payout_account (save that step again with it); or\nof its papers: registered_papers, registered_village or\nmerchant_category (SaveSubBusinessVerificationPapers), person_papers\nwith person_id (SaveSubBusinessVerificationPersonPapers); \"\" for a\nperson or a document. Accept a value you do not know yet."
           }
         },
         "required": [
@@ -8696,6 +9875,69 @@
           "role",
           "personId",
           "field"
+        ]
+      },
+      "merchant.business.v1.SubBusinessVerificationPapers": {
+        "type": "object",
+        "description": "SubBusinessVerificationPapers is what the business typed from its papers.\nThe tax number is never answered back, only whether one is stored.",
+        "properties": {
+          "licenseNumber": {
+            "type": "string",
+            "description": "The business licence number."
+          },
+          "taxNumberSaved": {
+            "type": "boolean",
+            "description": "Whether a tax number is stored (none abroad)."
+          },
+          "incorporatedOn": {
+            "type": "string",
+            "description": "The founding day, YYYY-MM-DD."
+          },
+          "incorporationPlace": {
+            "type": "string",
+            "description": "Where it was founded."
+          },
+          "registeredAddressLine": {
+            "type": "string",
+            "description": "The registered address's street line."
+          },
+          "registeredCity": {
+            "type": "string",
+            "description": "The registered address's city."
+          },
+          "registeredPostalCode": {
+            "type": "string",
+            "description": "The registered address's postal code; \"\" when none."
+          },
+          "registeredRegionCode": {
+            "type": "string",
+            "description": "The registered village's Kemendagri code; \"\" when none."
+          },
+          "registeredRegionName": {
+            "type": "string",
+            "description": "The village with its district, city and province; \"\" when none."
+          },
+          "merchantCategoryCode": {
+            "type": "string",
+            "description": "The merchant category code (MCC); \"\" when none."
+          },
+          "merchantCategoryName": {
+            "type": "string",
+            "description": "What the MCC covers; \"\" when none."
+          }
+        },
+        "required": [
+          "licenseNumber",
+          "taxNumberSaved",
+          "incorporatedOn",
+          "incorporationPlace",
+          "registeredAddressLine",
+          "registeredCity",
+          "registeredPostalCode",
+          "registeredRegionCode",
+          "registeredRegionName",
+          "merchantCategoryCode",
+          "merchantCategoryName"
         ]
       },
       "merchant.business.v1.SubBusinessVerificationPerson": {
@@ -8744,6 +9986,22 @@
           "personId": {
             "type": "string",
             "description": "The person this row is of (`kpr_…`): the id of their first row. One\nperson declared in several roles (the same ID number) has one row per\nrole, all with the same person_id, so a client shows them once and asks\neach paper once. Two people with the same name have different ones."
+          },
+          "papersSaved": {
+            "type": "boolean",
+            "description": "Whether their papers are typed. The birth date and home address are\nnever answered back."
+          },
+          "birthPlace": {
+            "type": "string",
+            "description": "Where they were born, as typed; \"\" until saved."
+          },
+          "sex": {
+            "type": "string",
+            "description": "male or female, as typed; \"\" until saved. Accept a value you do not\nknow yet."
+          },
+          "occupation": {
+            "type": "string",
+            "description": "Their occupation, as typed; \"\" until saved."
           }
         },
         "required": [
@@ -8756,7 +10014,11 @@
           "aliases",
           "phone",
           "ownerBasis",
-          "personId"
+          "personId",
+          "papersSaved",
+          "birthPlace",
+          "sex",
+          "occupation"
         ]
       },
       "merchant.business.v1.SubBusinessVerificationRequirement": {
@@ -9004,6 +10266,17 @@
           "payoutAccountId": {
             "type": "string",
             "description": "The payout account (`ben_…`) given for settlements; \"\" when none yet."
+          },
+          "papers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/merchant.business.v1.SubBusinessVerificationPapers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The business's papers as typed; null until saved."
           }
         },
         "required": [
@@ -9017,7 +10290,69 @@
           "opsCity",
           "opsPostalCode",
           "representativeId",
-          "payoutAccountId"
+          "payoutAccountId",
+          "papers"
+        ]
+      },
+      "merchant.business.v1.VerificationMerchantCategory": {
+        "type": "object",
+        "description": "VerificationMerchantCategory is one merchant category code.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"verification_merchant_category\"."
+          },
+          "code": {
+            "type": "string",
+            "description": "The 4-digit code."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it covers."
+          }
+        },
+        "required": [
+          "object",
+          "code",
+          "name"
+        ]
+      },
+      "merchant.business.v1.VerificationRegion": {
+        "type": "object",
+        "description": "VerificationRegion is one village with the areas it lies in.",
+        "properties": {
+          "object": {
+            "type": "string",
+            "description": "Always \"verification_region\"."
+          },
+          "code": {
+            "type": "string",
+            "description": "The Kemendagri code, such as 31.71.06.1001."
+          },
+          "village": {
+            "type": "string",
+            "description": "The village (kelurahan/desa)."
+          },
+          "district": {
+            "type": "string",
+            "description": "Its district (kecamatan)."
+          },
+          "city": {
+            "type": "string",
+            "description": "Its city or regency (kota/kabupaten)."
+          },
+          "province": {
+            "type": "string",
+            "description": "Its province."
+          }
+        },
+        "required": [
+          "object",
+          "code",
+          "village",
+          "district",
+          "city",
+          "province"
         ]
       },
       "merchant.payment.v1.CardMethod": {

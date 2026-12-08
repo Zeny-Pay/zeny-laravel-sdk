@@ -134,7 +134,7 @@ Webhooks can arrive twice, so the route saves each event once by its id and igno
 
 | | |
 |---|---|
-| **Payment links** | Create, list, close, reopen and cancel hosted checkout links. Limit how many times a link can be paid, and ask for the payer's name, email or phone. |
+| **Payment links** | Create, list, search, close, reopen and cancel hosted checkout links. Search finds a link by part of its name, your order number (`reference`) or its id. Limit how many times a link can be paid, and ask for the payer's name, email or phone. |
 | **Payments** | Build your own checkout: create a payment, then show the customer a QR code, a virtual account number or an e-wallet redirect. |
 | **Payouts** | Send money out to a bank account, and cancel a payout before it goes out. |
 | **Disputes** | See the disputes raised on your payments. |
