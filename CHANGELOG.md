@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - `paymentLinks()->create` takes `reference`, your own order number, unique in your project. Every payment through the link carries it back as `paymentLinkReference`. Reusing one fails with `ConflictError` code `duplicate_reference`, and `$e->details[0]['id']` names the link that already has it.
 - New `paymentLinks()->search(['query' => ...])` finds links by part of their name, a whole order number or a whole `pl_` id. New type `SearchPaymentLinksParams`. A class of yours that implements `PaymentLinkRepository` needs a `search` method.
