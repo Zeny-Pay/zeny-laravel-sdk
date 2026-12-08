@@ -201,6 +201,18 @@ namespace Zeny\Generated;
  *     hasMore: bool,
  *     nextCursor: string,
  * }
+ * @phpstan-type S_merchant_business_v1_ListVerificationMerchantCategoriesResponse array{
+ *     object: string,
+ *     data: list<S_merchant_business_v1_VerificationMerchantCategory>,
+ *     hasMore: bool,
+ *     nextCursor: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_ListVerificationRegionsResponse array{
+ *     object: string,
+ *     data: list<S_merchant_business_v1_VerificationRegion>,
+ *     hasMore: bool,
+ *     nextCursor: string,
+ * }
  * @phpstan-type S_merchant_business_v1_SubBusiness array{
  *     id: string,
  *     object: string,
@@ -221,6 +233,32 @@ namespace Zeny\Generated;
  *     secret: string,
  *     createdAt: string|null,
  *     revokedAt: string|null,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessClientConsent array{
+ *     acceptedAt: string,
+ *     ip?: string,
+ *     termsVersion?: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessEvent array{
+ *     id: string,
+ *     object: string,
+ *     type: string,
+ *     apiVersion: string,
+ *     createdAt: string,
+ *     mode: string,
+ *     resourceVersion: int,
+ *     data: S_merchant_business_v1_SubBusinessEvent_Data,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessEvent_Data array{
+ *     object: S_merchant_business_v1_SubBusiness,
+ * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessPayoutAccount array{
+ *     id: string,
+ *     object: string,
+ *     bankCode: string,
+ *     accountNumberLast4: string,
+ *     holderName: string,
+ *     createdAt: string|null,
  * }
  * @phpstan-type S_merchant_business_v1_SubBusinessVerification array{
  *     object: string,
@@ -272,6 +310,19 @@ namespace Zeny\Generated;
  *     personId: string,
  *     field: string,
  * }
+ * @phpstan-type S_merchant_business_v1_SubBusinessVerificationPapers array{
+ *     licenseNumber: string,
+ *     taxNumberSaved: bool,
+ *     incorporatedOn: string,
+ *     incorporationPlace: string,
+ *     registeredAddressLine: string,
+ *     registeredCity: string,
+ *     registeredPostalCode: string,
+ *     registeredRegionCode: string,
+ *     registeredRegionName: string,
+ *     merchantCategoryCode: string,
+ *     merchantCategoryName: string,
+ * }
  * @phpstan-type S_merchant_business_v1_SubBusinessVerificationPerson array{
  *     id: string,
  *     name: string,
@@ -283,6 +334,10 @@ namespace Zeny\Generated;
  *     phone: string,
  *     ownerBasis: list<string>,
  *     personId: string,
+ *     papersSaved: bool,
+ *     birthPlace: string,
+ *     sex: string,
+ *     occupation: string,
  * }
  * @phpstan-type S_merchant_business_v1_SubBusinessVerificationRequirement array{
  *     kind: string,
@@ -327,6 +382,20 @@ namespace Zeny\Generated;
  *     opsPostalCode: string,
  *     representativeId: string,
  *     payoutAccountId: string,
+ *     papers: S_merchant_business_v1_SubBusinessVerificationPapers|null,
+ * }
+ * @phpstan-type S_merchant_business_v1_VerificationMerchantCategory array{
+ *     object: string,
+ *     code: string,
+ *     name: string,
+ * }
+ * @phpstan-type S_merchant_business_v1_VerificationRegion array{
+ *     object: string,
+ *     code: string,
+ *     village: string,
+ *     district: string,
+ *     city: string,
+ *     province: string,
  * }
  * @phpstan-type S_merchant_payment_v1_CardMethod array{
  *     wallet: string,
@@ -794,7 +863,7 @@ namespace Zeny\Generated;
  *     cursor?: string,
  *     source?: ''|'payment_link'|'subscription_invoice',
  * }
- * @phpstan-type ZenyEventType 'dispute.closed'|'dispute.opened'|'invoice.created'|'invoice.paid'|'invoice.payment_failed'|'invoice.uncollectible'|'payment.expired'|'payment.paid'|'payment_attempt.failed'|'payout.canceled'|'payout.failed'|'payout.paid'|'payout.rejected'|'refund.failed'|'refund.rejected'|'refund.succeeded'|'subscription.activated'|'subscription.canceled'|'subscription.past_due'|'subscription.unpaid'|'webhook.signature_check'|'webhook.test'
+ * @phpstan-type ZenyEventType 'dispute.closed'|'dispute.opened'|'invoice.created'|'invoice.paid'|'invoice.payment_failed'|'invoice.uncollectible'|'payment.expired'|'payment.paid'|'payment_attempt.failed'|'payout.canceled'|'payout.failed'|'payout.paid'|'payout.rejected'|'refund.failed'|'refund.rejected'|'refund.succeeded'|'sub_business.action_required'|'sub_business.rejected'|'sub_business.verified'|'subscription.activated'|'subscription.canceled'|'subscription.past_due'|'subscription.unpaid'|'webhook.signature_check'|'webhook.test'
  * @phpstan-type ZenyEvent array{
  *     id: string,
  *     object: string,
@@ -849,6 +918,15 @@ namespace Zeny\Generated;
  *     mode: string,
  *     resourceVersion: int,
  *     data: S_merchant_payment_v1_RefundEvent_Data,
+ * }|array{
+ *     id: string,
+ *     object: string,
+ *     type: 'sub_business.action_required'|'sub_business.rejected'|'sub_business.verified',
+ *     apiVersion: string,
+ *     createdAt: string,
+ *     mode: string,
+ *     resourceVersion: int,
+ *     data: S_merchant_business_v1_SubBusinessEvent_Data,
  * }|array{
  *     id: string,
  *     object: string,
