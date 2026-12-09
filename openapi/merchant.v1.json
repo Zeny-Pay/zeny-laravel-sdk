@@ -40,7 +40,7 @@
     },
     {
       "name": "SubBusinessVerificationService",
-      "description": "A sub-business's verification, put together by its platform.\n\nThe same requests and rules as a business's own verification, for one of\nyour sub-businesses. Only a business we have switched on as a platform\nmay call these routes (`403 platform_not_enabled`); another platform's\nsub-business, or an id that is not one of yours, answers\n`404 sub_business_not_found`. Sending the verification for review needs\nyour client's consent record: when they agreed, from which address, and to\nwhich version of the consent text.\n\nAuthenticate with `Authorization: Bearer sk_…`."
+      "description": "A sub-business's verification, put together by its platform.\n\nThe same requests and rules as a business's own verification, for one of\nyour sub-businesses. Only a business we have switched on as a platform\nmay call these routes (`403 platform_not_enabled`); another platform's\nsub-business, or an id that is not one of yours, answers\n`404 sub_business_not_found`, and one of your owned accounts (your own\nbusiness under another name, opened in the dashboard) `409\nowned_account_dashboard_only`: it follows your own verification. Sending\nthe verification for review needs\nyour client's consent record: when they agreed, from which address, and to\nwhich version of the consent text.\n\nAuthenticate with `Authorization: Bearer sk_…`."
     },
     {
       "name": "SubBusinessVerificationShareholderService",
@@ -487,8 +487,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 60,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -1269,8 +1269,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 60,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -1938,8 +1938,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 6000,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 2
         }
       }
     },
@@ -2022,8 +2022,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 6000,
-          "windowSeconds": 60
+          "max": 100,
+          "windowSeconds": 2
         }
       }
     },
@@ -2164,8 +2164,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 6000,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 2
         }
       }
     },
@@ -2292,8 +2292,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 600,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -2564,8 +2564,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 3000,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -2648,8 +2648,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 6000,
-          "windowSeconds": 60
+          "max": 100,
+          "windowSeconds": 2
         }
       }
     },
@@ -2766,8 +2766,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 600,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -3289,8 +3289,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 60,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -3385,7 +3385,7 @@
           "SubBusinessService"
         ],
         "summary": "Create sub business api key",
-        "description": "Creates an API key for a sub-business's default project: call the\npayment routes with it to take payments in that sub-business's name.\nThe answer holds the whole key once; only its hash is kept. In\nproduction a key is live and needs the sub-business verified\n(`403 verification_required`); a sub-business holds at most 50 live\nkeys (`409 api_key_limit_reached`). It takes no `Idempotency-Key`: a\nretry after a lost answer makes a second key; revoke the one you did\nnot receive with RevokeSubBusinessApiKey.",
+        "description": "Creates an API key for a sub-business's default project: call the\npayment routes with it to take payments in that sub-business's name.\nThe answer holds the whole key once; only its hash is kept. In\nproduction a key is live and needs the sub-business verified\n(`403 verification_required`); a sub-business holds at most 50 live\nkeys (`409 api_key_limit_reached`). One of your owned accounts gets its\nkeys in the dashboard (`409 owned_account_dashboard_only`). It takes no `Idempotency-Key`: a\nretry after a lost answer makes a second key; revoke the one you did\nnot receive with RevokeSubBusinessApiKey.",
         "parameters": [
           {
             "name": "subBusinessId",
@@ -5321,8 +5321,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 60,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -5688,8 +5688,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 60,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -5979,8 +5979,8 @@
           ]
         },
         "x-rate-limit": {
-          "max": 600,
-          "windowSeconds": 60
+          "max": 50,
+          "windowSeconds": 5
         }
       }
     },
@@ -9274,6 +9274,10 @@
             ],
             "format": "date-time",
             "description": "When it was created."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`managed`: a client of the platform with its own verification, the\nonly kind the API creates. A platform's own owned accounts, opened in\nthe dashboard, are `owned`. Accept a value you do not know yet."
           }
         },
         "required": [
@@ -9283,7 +9287,8 @@
           "name",
           "entityType",
           "status",
-          "createdAt"
+          "createdAt",
+          "kind"
         ]
       },
       "merchant.business.v1.SubBusinessApiKey": {
@@ -13274,14 +13279,15 @@
                 "type": "string",
                 "enum": [
                   "declined",
-                  "processing_error"
+                  "processing_error",
+                  "provider_busy"
                 ]
               },
               {
                 "type": "string"
               }
             ],
-            "description": "declined: the provider refused it (a payment: the payer may try\nanother instrument; a verification: a check refused the evidence).\nprocessing_error: it failed for another reason after it was sent."
+            "description": "declined: the provider refused it (a payment: the payer may try\nanother instrument; a verification: a check refused the evidence).\nprocessing_error: it failed for another reason after it was sent.\nprovider_busy: the provider was too busy to take it when it was sent,\nso nothing exists there; try again in a moment."
           },
           "message": {
             "type": "string",
