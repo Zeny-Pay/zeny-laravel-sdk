@@ -122,6 +122,35 @@ monorepo. To pick up a change: `composer sync:openapi`, `composer generate`,
 adjust ports, adapters and tests, then commit `openapi/` and `src/Generated/`
 together. CI fails if they drift.
 
+## Related repositories
+
+This SDK follows the monorepo
+([Zeny-Pay/zeny-monorepo](https://github.com/Zeny-Pay/zeny-monorepo)) and the
+Node SDK ([Zeny-Pay/zeny-node](https://github.com/Zeny-Pay/zeny-node)); it
+never leads them. What it consumes:
+
+- from the monorepo: the Merchant API contract,
+  `apps/backend/gen/openapi/merchant.v1.json` (generated from
+  `contract/zeny/merchant/**`), synced as above (`--ref=<branch>` reads an
+  unmerged monorepo branch); webhook signing from
+  `apps/backend/internal/domain/notify/request.go`, whose `TestSign` golden
+  vector is in `tests/Domain/Webhook/WebhookTest.php`; the error `type`
+  values of `packages/gopkg/fault/kind.go` (one class each in
+  `src/Infrastructure/Http/MapError.php`), the `idempotency_key_in_progress`
+  code and `Retry-After`;
+- from the Node SDK: the scope, names, defaults and error classes (see the
+  top of this file).
+
+A monorepo PR that changes any of these opens the follow-up PR here in the
+same task, and links it under its "Related repositories" section (the
+monorepo's PROC-003 standard,
+[`docs/standards/general/related-repos.md`](https://github.com/Zeny-Pay/zeny-monorepo/blob/main/docs/standards/general/related-repos.md),
+checked by its PR evidence workflow). A change to the Node SDK's public API
+is ported here, and the monorepo's merchant guide
+(`apps/docs/content/<lang>/laravel.md`) follows this SDK. The attribution
+rule below holds in every such PR. Merges and releases stay with the
+maintainer, in step with the Node SDK.
+
 ## Git and releases
 
 - Trunk-based: short-lived branches, pull requests, squash merge to `main`.
