@@ -221,6 +221,7 @@ namespace Zeny\Generated;
  *     entityType: string,
  *     status: string,
  *     createdAt: string|null,
+ *     kind: string,
  * }
  * @phpstan-type S_merchant_business_v1_SubBusinessApiKey array{
  *     id: string,

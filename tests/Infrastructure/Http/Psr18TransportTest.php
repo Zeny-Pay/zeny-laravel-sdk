@@ -194,6 +194,22 @@ test('it sleeps for Retry-After', function (): void {
     expect($t->sleeps)->toBe([3000]);
 });
 
+test('a 503 with Retry-After 3 on a POST waits 3 s and resends the same key', function (): void {
+    $t = new TransportHarness([TransportHarness::json(503, apiErrorBody('overloaded', 'overloaded'), ['Retry-After' => '3']), TransportHarness::json(201, ['id' => 'pl_1'])]);
+    $object = $t->transport->request(RequestSpec::post('/payment-links', [], 'order-42'));
+
+    expect([$t->sleeps, $t->request(0)->getHeaderLine('Idempotency-Key'), $t->request(1)->getHeaderLine('Idempotency-Key'), $object->lastResponse->statusCode])
+        ->toBe([[3000], 'order-42', 'order-42', 201]);
+});
+
+test('a 429 on a POST waits for Retry-After and resends the same key', function (): void {
+    $t = new TransportHarness([TransportHarness::json(429, apiErrorBody('rate_limit', 'rate_limited'), ['Retry-After' => '1']), TransportHarness::json(201, [])]);
+    $t->transport->request(RequestSpec::post('/payment-links'));
+
+    expect([$t->sleeps, $t->request(0)->getHeaderLine('Idempotency-Key'), $t->request(1)->getHeaderLine('Idempotency-Key')])
+        ->toBe([[1000], 'uuid-1', 'uuid-1']);
+});
+
 test('a 2xx that is not a JSON object gives unexpected_response', function (): void {
     $t = new TransportHarness([TransportHarness::json(200, [1, 2])]);
     $error = $t->caught(RequestSpec::get('/x'));
