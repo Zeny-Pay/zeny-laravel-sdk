@@ -2176,7 +2176,7 @@
           "RefundService"
         ],
         "summary": "Create refund",
-        "description": "Requests the full refund of one of your project's paid payments. A\npayment has at most one refund that is not rejected: a second request\nanswers `409 refund_exists`, and a payment that is not paid, has a\ndispute or whose provider cannot refund it `409 payment_not_refundable`.\nA refund your available balance does not cover is refused at once with\n`409 refund_balance_short`: we never pay a refund with our own money.\nA payment method whose refund window has passed (GrabPay: 90 days)\nanswers `409 refund_window_closed`, with `details` `refund_window_days`\nand `paid_at` (the payment's instant, RFC 3339). Send an\n`Idempotency-Key`: the same key with the same body answers the\nrefund as it stands now, `201` with `Idempotent-Replayed: true`; the same\nkey with another body answers `422 idempotency_key_reused`.",
+        "description": "Requests the full refund of one of your project's paid payments. A\npayment has at most one refund that is not rejected: a second request\nanswers `409 refund_exists`, and a payment that is not paid, has a\ndispute or whose provider cannot refund it `409 payment_not_refundable`.\nA refund your available balance does not cover is refused at once with\n`409 refund_balance_short`: we never pay a refund with our own money.\nOnly a payment made with an international method (a card, or a wallet\nor QR code of another country) is refunded: any other answers `409\nrefund_method_not_international`.\nA payment method whose refund window has passed (GrabPay: 90 days)\nanswers `409 refund_window_closed`, with `details` `refund_window_days`\nand `paid_at` (the payment's instant, RFC 3339). Every request carries\na `note` saying why the payer is refunded and one proof file (a PNG,\nJPEG or PDF read from its bytes, at most 2.5 MiB) that our staff read\nbefore approving: a missing one is `400 field_required`, a blank note\n(only spaces or invisible characters) `400 refund_note_required`, a file\nof another type `400 file_type_not_allowed`, a larger one `400\nfile_too_large`. Send an\n`Idempotency-Key`: the same key with the same body answers the\nrefund as it stands now, `201` with `Idempotent-Replayed: true`; the same\nkey with another body (another note or file included) answers `422\nidempotency_key_reused`.",
         "parameters": [
           {
             "name": "paymentId",
@@ -2202,7 +2202,7 @@
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -2217,8 +2217,32 @@
                       "fraudulent"
                     ],
                     "description": "Why: requested_by_customer, duplicate or fraudulent."
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 5000,
+                    "minLength": 1,
+                    "description": "Why the payer is refunded, in your words: required, 1 to 5,000\ncharacters, not only spaces or invisible characters, no NUL (`400\nrefund_note_required` otherwise). Markdown text (bold, italic, lists, quotes, code\nand links), stored as text and never as HTML; our staff read it."
+                  },
+                  "proofFileName": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "pattern": "^[^\\x00]*$",
+                    "minLength": 1,
+                    "description": "The proof file's name, as your system had it: 1 to 255 characters, no\nNUL. It is cleaned when stored."
+                  },
+                  "proofFile": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "minLength": 1,
+                    "description": "The proof of why the refund is due (the payer's request, the duplicate\ncharge, the evidence of fraud): a PNG, JPEG or PDF (read from its\nbytes), at most 2.5 MiB, as base64 in JSON. Not a data URL. It is\nstored sealed; only our staff open it."
                   }
                 },
+                "required": [
+                  "note",
+                  "proofFileName",
+                  "proofFile"
+                ],
                 "additionalProperties": false
               }
             }
@@ -2471,7 +2495,7 @@
           "PayoutService"
         ],
         "summary": "Create payout",
-        "description": "Requests a payout and reserves its money (`debit`) from the project's\navailable balance. The `reference` is your own id and is unique in the\nproject; reusing it answers `409 duplicate_reference`, with the existing\npayout's id in `error.details[0].id`. The beneficiary must exist\n(`404 beneficiary_not_found`), not be deleted (`409\nbeneficiary_deleted`) and have a passing name check\n(`409 name_check_required`, `409 name_check_failed`; `409\nname_check_pending` while staff verify the account by hand). The balance must\ncover the debit (`409 insufficient_balance`), and the amount the fee\nwhen the beneficiary bears it (`400 amount_below_fee`). A merchant that\ncannot send money now is `403 merchant_not_live`, an archived project\n`403 project_archived`, and a merchant that owes the platform\n`409 outstanding_debt`. A sub-business cannot pay out to an account its\nplatform has saved (`400 platform_account_not_allowed`).",
+        "description": "Requests a payout and reserves its money (`debit`) from the project's\navailable balance. The `reference` is your own id and is unique in the\nproject; reusing it answers `409 duplicate_reference`, with the existing\npayout's id in `error.details[0].id`. The beneficiary must exist\n(`404 beneficiary_not_found`), not be deleted (`409\nbeneficiary_deleted`) and have a passing name check\n(`409 name_check_required`, `409 name_check_failed`; `409\nname_check_pending` while staff verify the account by hand). The balance must\ncover the debit (`409 insufficient_balance`), and the amount the fee\nwhen the beneficiary bears it (`400 amount_below_fee`). A merchant that\ncannot send money now is `403 merchant_not_live`, an archived project\n`403 project_archived`, and a merchant that owes the platform\n`409 outstanding_debt`. A sub-business cannot pay out to an account its\nplatform, or one of the platform's own accounts, has saved\n(`400 platform_account_not_allowed`).",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -3586,7 +3610,7 @@
           "SubBusinessPayoutAccountService"
         ],
         "summary": "Create sub business payout account",
-        "description": "Adds a bank account for the sub-business. An account it already has is\n`409 beneficiary_exists`, with that account's id in `details[0].id`, so a\nretry after a lost answer finds the one it made; past the business's caps\non saving accounts is `429 beneficiary_limit_reached`.",
+        "description": "Adds a bank account for the sub-business. An account it already has is\n`409 beneficiary_exists`, with that account's id in `details[0].id`, so a\nretry after a lost answer finds the one it made; past the business's caps\non saving accounts is `429 beneficiary_limit_reached`; an account held\nin your platform's legal name is `400 platform_holder_not_allowed`.",
         "parameters": [
           {
             "name": "subBusinessId",
@@ -9374,7 +9398,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 32,
-            "description": "The version of the consent text your client agreed to; the current one\nis `2026-11-18`."
+            "description": "The version of the consent text your client agreed to; the current one\nis `2026-12-09`."
           }
         },
         "required": [
@@ -12201,7 +12225,6 @@
                   "card",
                   "bank_transfer",
                   "crypto",
-                  "paypal",
                   "wallet_abroad",
                   "qr_abroad"
                 ]
@@ -12210,7 +12233,7 @@
                 "type": "string"
               }
             ],
-            "description": "va, qris, ewallet, card, bank_transfer, crypto, paypal, wallet_abroad or qr_abroad. Accept a value\nyou do not know yet."
+            "description": "va, qris, ewallet, card, bank_transfer, crypto, wallet_abroad or qr_abroad. Accept a value\nyou do not know yet."
           },
           "instrument": {
             "type": "string",

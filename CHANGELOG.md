@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The Merchant API's create-refund route (`POST /api/merchant/v1/payments/{paymentId}/refunds`) now needs three fields: `note` (Markdown text, 1 to 5,000 characters), `proofFileName` and `proofFile` (a PNG, JPEG or PDF of at most 2.5 MiB, as base64). This package has no refund route, so its API and code do not change; if you call that route yourself with Laravel's HTTP client, send the three fields.
+- New error codes on that route: `refund_method_not_international` (409), `refund_note_required` (400), `file_type_not_allowed` (400) and `file_too_large` (400); a missing field is `field_required` (400). A QRIS, virtual account, e-wallet or crypto payment that used to answer `409 payment_not_refundable` now answers `409 refund_method_not_international`. The refund object and the `refund.*` webhooks are unchanged.
+- Contract snapshot refreshed: `paypal` is no longer a payment method type, the current client consent text version is `2026-12-09`, and the payout and sub-business payout account routes describe the `platform_holder_not_allowed` refusal and the platform's own accounts. The generated types do not change.
+
 ## 1.3.0
 
 - `paymentLinks()->create` takes `reference`, your own order number, unique in your project. Every payment through the link carries it back as `paymentLinkReference`. Reusing one fails with `ConflictError` code `duplicate_reference`, and `$e->details[0]['id']` names the link that already has it.
