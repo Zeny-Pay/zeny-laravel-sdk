@@ -578,7 +578,6 @@ namespace Zeny\Generated;
  *     failure: S_type_v1_Failure|null,
  *     createdAt: string|null,
  *     expiresAt: string|null,
- *     uniqueCode: S_type_v1_Money|null,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentAttemptEvent array{
  *     id: string,
