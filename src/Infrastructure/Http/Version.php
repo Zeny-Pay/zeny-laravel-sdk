@@ -12,7 +12,7 @@ namespace Zeny\Infrastructure\Http;
  */
 final class Version
 {
-    public const VALUE = '1.4.0';
+    public const VALUE = '1.5.0';
 
     public static function userAgent(): string
     {

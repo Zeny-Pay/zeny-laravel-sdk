@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- New `ownQris()`: ask for a QRIS in your business's own name. `retrieve()` reads where you stand (`ask` names the details to send, `consentVersion` the notice to agree to) and `request()` asks with them; our staff check every request before it goes on.
+- For a platform: `retrieveForSubBusiness($id)` and `requestForSubBusiness($id, $params)`. Send your managed client's own consent record as `consent`, or, for an owned account (your own outlet, asking on your verification), your `consentVersion`.
+- A request may be refused with `own_qris_tax_card_required` (add the tax card photo on the dashboard first) or `own_qris_papers_in_use` (another request on the same business details is still being checked).
+
 ## 1.4.0
 
 - Partial refunds in the contract snapshot: a refund gains `requestedCharge` (what you asked for, set only when staff lowered the refund below it), and the create-refund request takes `amount`, `note` and a proof file. Types only: the package has no refund methods yet.
