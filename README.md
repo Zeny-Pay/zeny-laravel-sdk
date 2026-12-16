@@ -139,6 +139,7 @@ Webhooks can arrive twice, so the route saves each event once by its id and igno
 | **Payouts** | Send money out to a bank account, and cancel a payout before it goes out. |
 | **Disputes** | See the disputes raised on your payments. |
 | **Sandbox test funds** | Top up your Sandbox balance to try payouts. |
+| **Your own QRIS** | Ask for a QRIS registered in your business's own name, or, as a platform, for a client's. |
 
 Every option and edge case is in the **[Guide](GUIDE.md)**:
 
@@ -147,6 +148,7 @@ Every option and edge case is in the **[Guide](GUIDE.md)**:
 - [Laravel setup and config](GUIDE.md#laravel-setup)
 - [Webhooks without Laravel](GUIDE.md#webhooks)
 - [Shopify orders](GUIDE.md#shopify-orders)
+- [Your own QRIS](GUIDE.md#your-own-qris)
 - [Handling errors](GUIDE.md#errors)
 - [Safe retries](GUIDE.md#idempotency-and-retries)
 - [Sandbox, Production and white-label hosts](GUIDE.md#environments-and-baseurl)

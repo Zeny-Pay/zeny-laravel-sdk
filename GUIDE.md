@@ -154,6 +154,39 @@ Route::post('/webhooks/shopify/orders', function (Request $request): Response {
 - Getting the link's `url` to the customer is up to you, for example in the order confirmation email.
 - Shopify retries a webhook that does not get a 2xx, and may send the same one twice. The idempotency key makes a repeat safe.
 
+## Your own QRIS
+
+By default your QRIS payments run on a QRIS the platform holds. `ownQris` asks for one registered in your business's own name. Read first: `ask` names the details still needed and `consentVersion` the notice to agree to. Our staff check every request before it goes on to the QRIS issuer, and asking twice changes nothing. A tax card photo (`ask.taxCardPhoto`) is uploaded in the dashboard. A platform asks for a client sub-business with that client's own consent record.
+
+```php
+use Zeny\Zeny;
+
+$zeny = new Zeny((string) getenv('ZENY_SECRET_KEY'));
+
+$own = $zeny->ownQris->retrieve()->toArray();
+if ($own['status'] === 'available' && ! ($own['ask']['taxCardPhoto'] ?? false)) {
+    $asked = $zeny->ownQris->request([
+        'details' => ($own['ask']['village'] ?? false) ? ['regionCode' => '31.71.01.1001'] : [],
+        'consentVersion' => $own['consentVersion'], // the notice your business agreed to
+    ])->toArray();
+    echo $asked['status']; // "checking": our staff check it first
+}
+
+// A platform asks for a client, with the client's own consent record.
+$client = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
+$zeny->ownQris->requestForSubBusiness('biz_...', [
+    'consent' => [
+        'acceptedAt' => '2026-12-16T03:00:00Z',
+        'ip' => '203.0.113.7',
+        'termsVersion' => $client['consentVersion'],
+    ],
+]);
+
+// An owned account (your own outlet) asks on your verification, with your notice version.
+$outlet = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
+$zeny->ownQris->requestForSubBusiness('biz_...', ['consentVersion' => $outlet['consentVersion']]);
+```
+
 ## Errors
 
 Every failure is a `Zeny\Domain\Errors\ZenyError` subclass (`InvalidRequestError`, `AuthenticationError`, `PermissionError`, `NotFoundError`, `ConflictError`, `IdempotencyError`, `RateLimitError`, `OverloadedError`, `ProviderUnavailableError`, `ApiError`, `ConnectionError`, `SignatureVerificationError`). Branch on `$e->code`, which is stable, keep a default branch because new codes appear, and log `$e->requestId` so support can find the request. Invalid arguments (a malformed key, a bad option) throw `InvalidArgumentException` before any request.

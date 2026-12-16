@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Zeny;
 
 use Zeny\Domain\Repositories\DisputeRepository;
+use Zeny\Domain\Repositories\OwnQrisRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
 use Zeny\Domain\Repositories\PaymentRepository;
 use Zeny\Domain\Repositories\PayoutRepository;
@@ -12,6 +13,7 @@ use Zeny\Domain\Repositories\TestFundsRepository;
 use Zeny\Infrastructure\Config;
 use Zeny\Infrastructure\Http\Psr18Transport;
 use Zeny\Infrastructure\Repositories\HttpDisputeRepository;
+use Zeny\Infrastructure\Repositories\HttpOwnQrisRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentLinkRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentRepository;
 use Zeny\Infrastructure\Repositories\HttpPayoutRepository;
@@ -45,6 +47,9 @@ final class Zeny
     /** Credit test funds. Sandbox only. */
     public readonly TestFundsRepository $testFunds;
 
+    /** Ask for a QRIS in the business's own name, or a platform's client's. */
+    public readonly OwnQrisRepository $ownQris;
+
     /** Webhook helpers that need no API key, so a receiver can verify without a client. */
     public static function webhooks(): Webhooks
     {
@@ -66,5 +71,6 @@ final class Zeny
         $this->payouts = new HttpPayoutRepository($transport);
         $this->disputes = new HttpDisputeRepository($transport);
         $this->testFunds = new HttpTestFundsRepository($transport);
+        $this->ownQris = new HttpOwnQrisRepository($transport);
     }
 }
