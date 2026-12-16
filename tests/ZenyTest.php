@@ -23,13 +23,13 @@ function dumped(mixed $value): string
 test('Zeny exposes the five repositories', function (): void {
     $zeny = new Zeny(ZENY_TEST_KEY);
 
-    expect(array_keys(get_object_vars($zeny)))->toBe(['paymentLinks', 'payments', 'payouts', 'disputes', 'testFunds']);
+    expect(array_keys(get_object_vars($zeny)))->toBe(['paymentLinks', 'payments', 'payouts', 'disputes', 'testFunds', 'ownQris']);
 });
 
 test('Zeny stores no config or transport property', function (): void {
     $names = array_map(fn (ReflectionProperty $property): string => $property->getName(), (new ReflectionClass(Zeny::class))->getProperties());
 
-    expect($names)->toBe(['paymentLinks', 'payments', 'payouts', 'disputes', 'testFunds']);
+    expect($names)->toBe(['paymentLinks', 'payments', 'payouts', 'disputes', 'testFunds', 'ownQris']);
 });
 
 test('var_dump of a client prints no key, not even a redacted one', function (): void {

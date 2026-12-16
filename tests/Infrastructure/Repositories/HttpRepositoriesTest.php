@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Zeny\Domain\RequestOptions;
 use Zeny\Infrastructure\Http\RequestSpec;
 use Zeny\Infrastructure\Repositories\HttpDisputeRepository;
+use Zeny\Infrastructure\Repositories\HttpOwnQrisRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentLinkRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentRepository;
 use Zeny\Infrastructure\Repositories\HttpPayoutRepository;
@@ -21,6 +22,8 @@ $amount = ['value' => '150000', 'currency' => 'IDR'];
 $key = new RequestOptions('k-1');
 $link = ['name' => 'Order #1042', 'amount' => $amount, 'instruments' => ['QRIS'], 'successRedirectUrl' => 'https://shop.example/thanks', 'description' => 'Two coffees', 'maxPayments' => 1, 'requiredPayerFields' => ['name', 'email'], 'expiredRedirectUrl' => 'https://shop.example/expired', 'reference' => 'INV-1042'];
 $payout = ['reference' => 'po-1', 'beneficiary' => 'ben_1', 'amount' => $amount];
+$ownQris = ['details' => ['regionCode' => '31.71.01.1001'], 'consentVersion' => '2026-12-11'];
+$clientQris = ['consent' => ['acceptedAt' => '2026-12-07T03:00:00Z', 'ip' => '203.0.113.7', 'termsVersion' => '2026-12-11']];
 
 /** @var array<string, array{Closure(FakeTransport): mixed, array{string, string, array<string, string|int|null>, array<string, mixed>|null, string|null}}> $cases */
 $cases = [
@@ -96,6 +99,22 @@ $cases = [
         fn (FakeTransport $t) => (new HttpTestFundsRepository($t))->create(['amount' => $amount], $key),
         ['POST', '/test-funds', [], ['amount' => $amount], 'k-1'],
     ],
+    'ownQris.retrieve' => [
+        fn (FakeTransport $t) => (new HttpOwnQrisRepository($t))->retrieve(),
+        ['GET', '/own-qris', [], null, null],
+    ],
+    'ownQris.request' => [
+        fn (FakeTransport $t) => (new HttpOwnQrisRepository($t))->request($ownQris),
+        ['POST', '/own-qris/request', [], $ownQris, null],
+    ],
+    'ownQris.retrieveForSubBusiness' => [
+        fn (FakeTransport $t) => (new HttpOwnQrisRepository($t))->retrieveForSubBusiness('biz_1'),
+        ['GET', '/sub-businesses/biz_1/own-qris', [], null, null],
+    ],
+    'ownQris.requestForSubBusiness' => [
+        fn (FakeTransport $t) => (new HttpOwnQrisRepository($t))->requestForSubBusiness('biz_1', $clientQris),
+        ['POST', '/sub-businesses/biz_1/own-qris/request', [], $clientQris, null],
+    ],
 ];
 
 foreach ($cases as $name => [$call, $expected]) {
@@ -131,4 +150,12 @@ test('an empty id throws before anything is sent', function (): void {
     $transport = new FakeTransport;
 
     expect(fn () => (new HttpPayoutRepository($transport))->cancel(''))->toThrow(InvalidArgumentException::class);
+});
+
+test('a sub-business id must be a biz_ id', function (): void {
+    $transport = new FakeTransport;
+    $repo = new HttpOwnQrisRepository($transport);
+
+    expect(fn () => $repo->retrieveForSubBusiness('pl_1'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $repo->requestForSubBusiness('biz_', ['consent' => ['acceptedAt' => '2026-12-07T03:00:00Z']]))->toThrow(InvalidArgumentException::class);
 });

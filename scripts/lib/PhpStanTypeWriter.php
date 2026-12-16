@@ -26,6 +26,9 @@ final class PhpStanTypeWriter
         'SearchPaymentLinksParams' => 'merchant.payment.v1.SearchPaymentLinksRequest',
         'CreatePayoutParams' => 'merchant.payout.v1.CreatePayoutRequest',
         'CreateTestFundsParams' => 'merchant.balance.v1.CreateTestFundsRequest',
+        'OwnQris' => 'merchant.business.v1.OwnQris',
+        'RequestOwnQrisParams' => 'merchant.business.v1.RequestOwnQrisRequest',
+        'ClientConsent' => 'merchant.business.v1.SubBusinessClientConsent',
         'ApiErrorBody' => 'Error',
         'PaymentEvent' => 'merchant.payment.v1.PaymentEvent',
         'PaymentAttemptEvent' => 'merchant.payment.v1.PaymentAttemptEvent',
@@ -36,6 +39,8 @@ final class PhpStanTypeWriter
     private const ATTEMPTS_PATH = '/api/merchant/v1/payments/{id}/attempts';
 
     private const DISPUTES_PATH = '/api/merchant/v1/disputes';
+
+    private const SUB_BUSINESS_OWN_QRIS_PATH = '/api/merchant/v1/sub-businesses/{subBusinessId}/own-qris/request';
 
     private const PAYMENT_LINKS_PATH = '/api/merchant/v1/payment-links';
 
@@ -93,14 +98,20 @@ final class PhpStanTypeWriter
     /** @return array<string, string> */
     private function operationAliases(): array
     {
-        $body = Json::object($this->operation(self::ATTEMPTS_PATH, 'post')['requestBody'] ?? null);
-        $schema = Json::object(Json::object(Json::object($body['content'] ?? null)['application/json'] ?? null)['schema'] ?? null);
-
         return [
-            'CreatePaymentAttemptParams' => $this->typer->type($schema),
+            'CreatePaymentAttemptParams' => $this->typer->type($this->bodySchema(self::ATTEMPTS_PATH)),
+            'RequestSubBusinessOwnQrisParams' => $this->typer->type($this->bodySchema(self::SUB_BUSINESS_OWN_QRIS_PATH)),
             'ListDisputesParams' => $this->queryShape($this->operation(self::DISPUTES_PATH, 'get')),
             'ListPaymentLinksParams' => $this->queryShape($this->operation(self::PAYMENT_LINKS_PATH, 'get')),
         ];
+    }
+
+    /** @return array<string, mixed> the JSON body schema of the POST at $path */
+    private function bodySchema(string $path): array
+    {
+        $body = Json::object($this->operation($path, 'post')['requestBody'] ?? null);
+
+        return Json::object(Json::object(Json::object($body['content'] ?? null)['application/json'] ?? null)['schema'] ?? null);
     }
 
     /** @param array<string, mixed> $operation */
