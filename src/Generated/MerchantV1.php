@@ -673,6 +673,7 @@ namespace Zeny\Generated;
  *     createdAt: string|null,
  *     resolvedAt: string|null,
  *     charge: S_type_v1_Money|null,
+ *     requestedCharge: S_type_v1_Money|null,
  * }
  * @phpstan-type S_merchant_payment_v1_RefundEvent array{
  *     id: string,
