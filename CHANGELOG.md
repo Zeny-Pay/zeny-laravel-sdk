@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Partial refunds in the contract snapshot: a refund gains `requestedCharge` (what you asked for, set only when staff lowered the refund below it), and the create-refund request takes `amount`, `note` and a proof file. Types only: the package has no refund methods yet.
+- A sub-business gains `kind` (`managed` for a client account, `owned` for the platform's own account); accept a value you do not know yet.
+- Breaking for types only: a payment attempt no longer has `uniqueCode`; the API stopped sending it.
+
 ## 1.3.0
 
 - `paymentLinks()->create` takes `reference`, your own order number, unique in your project. Every payment through the link carries it back as `paymentLinkReference`. Reusing one fails with `ConflictError` code `duplicate_reference`, and `$e->details[0]['id']` names the link that already has it.
