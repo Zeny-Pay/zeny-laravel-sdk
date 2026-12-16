@@ -24,3 +24,7 @@ $zeny->ownQris->requestForSubBusiness('biz_...', [
         'termsVersion' => $client['consentVersion'],
     ],
 ]);
+
+// An owned account (your own outlet) asks on your verification, with your notice version.
+$outlet = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
+$zeny->ownQris->requestForSubBusiness('biz_...', ['consentVersion' => $outlet['consentVersion']]);

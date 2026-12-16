@@ -878,7 +878,8 @@ namespace Zeny\Generated;
  * }
  * @phpstan-type RequestSubBusinessOwnQrisParams array{
  *     details?: S_merchant_business_v1_OwnQrisDetails,
- *     consent: S_merchant_business_v1_SubBusinessClientConsent,
+ *     consent?: S_merchant_business_v1_SubBusinessClientConsent,
+ *     consentVersion?: string,
  * }
  * @phpstan-type ListDisputesParams array{
  *     status?: ''|'open'|'won'|'lost',

@@ -115,6 +115,10 @@ $cases = [
         fn (FakeTransport $t) => (new HttpOwnQrisRepository($t))->requestForSubBusiness('biz_1', $clientQris),
         ['POST', '/sub-businesses/biz_1/own-qris/request', [], $clientQris, null],
     ],
+    'ownQris.requestForSubBusiness (owned account)' => [
+        fn (FakeTransport $t) => (new HttpOwnQrisRepository($t))->requestForSubBusiness('biz_2', ['consentVersion' => '2026-12-11']),
+        ['POST', '/sub-businesses/biz_2/own-qris/request', [], ['consentVersion' => '2026-12-11'], null],
+    ],
 ];
 
 foreach ($cases as $name => [$call, $expected]) {

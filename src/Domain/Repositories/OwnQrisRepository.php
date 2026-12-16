@@ -41,7 +41,9 @@ interface OwnQrisRepository
     public function retrieveForSubBusiness(string $id): ZenyObject;
 
     /**
-     * Asks for a platform's client sub-business, with the client's own consent record.
+     * Asks for a platform's sub-business: a managed client with the client's own
+     * consent record (`consent`), an owned account (your own outlet, asking on your
+     * verification) with your `consentVersion`.
      *
      * @param  RequestSubBusinessOwnQrisParams  $params
      * @return ZenyObject<OwnQris>
