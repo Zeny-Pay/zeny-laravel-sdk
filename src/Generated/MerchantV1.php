@@ -33,6 +33,7 @@ namespace Zeny\Generated;
  *     crypto: list<S_merchant_balance_v1_CryptoBalance>,
  *     processing: S_type_v1_Money|null,
  *     pendingIsCeiling: bool,
+ *     awaitingFunds: S_type_v1_Money|null,
  * }
  * @phpstan-type S_merchant_balance_v1_BalanceTransaction array{
  *     id: string,
