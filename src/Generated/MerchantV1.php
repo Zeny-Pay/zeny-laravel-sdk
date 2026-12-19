@@ -292,6 +292,7 @@ namespace Zeny\Generated;
  *     lastAttempt: S_merchant_business_v1_SubBusinessVerificationSubmission|null,
  *     draft: S_merchant_business_v1_SubBusinessVerificationDraft|null,
  *     completeness: S_merchant_business_v1_SubBusinessVerificationCompleteness|null,
+ *     reverificationDueAt: string|null,
  * }
  * @phpstan-type S_merchant_business_v1_SubBusinessVerificationCheck array{
  *     kind: string,
