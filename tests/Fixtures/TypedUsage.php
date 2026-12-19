@@ -17,6 +17,9 @@ use Zeny\Generated\MerchantV1;
  * @phpstan-import-type S_merchant_billing_v1_InvoiceEvent from MerchantV1
  * @phpstan-import-type S_merchant_billing_v1_SubscriptionEvent from MerchantV1
  * @phpstan-import-type ListDisputesParams from MerchantV1
+ * @phpstan-import-type CreatePaymentLinkParams from MerchantV1
+ * @phpstan-import-type PaymentLinkCustomField from MerchantV1
+ * @phpstan-import-type PayerCustomField from MerchantV1
  */
 final class TypedUsage
 {
@@ -30,6 +33,31 @@ final class TypedUsage
     public static function params(): array
     {
         return ['reference' => 'order-1', 'amount' => ['value' => '150000', 'currency' => 'IDR']];
+    }
+
+    /**
+     * A link's questions go in on create; a read may carry a type this
+     * version does not know, so `type` is a plain string.
+     *
+     * @return CreatePaymentLinkParams
+     */
+    public static function linkWithQuestions(): array
+    {
+        return ['name' => 'Pelatihan Data Analyst', 'customFields' => [
+            ['key' => 'pekerjaan', 'label' => 'Pekerjaan', 'type' => 'dropdown', 'required' => true, 'options' => ['Mahasiswa', 'Karyawan']],
+        ]];
+    }
+
+    /** @param PaymentLinkCustomField $question */
+    public static function questionType(array $question): string
+    {
+        return $question['type'];
+    }
+
+    /** @param PayerCustomField $answer */
+    public static function answerValue(array $answer): string
+    {
+        return $answer['value'];
     }
 
     /** @param ListDisputesParams $params */

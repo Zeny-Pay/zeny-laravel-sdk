@@ -437,6 +437,7 @@ namespace Zeny\Generated;
  *     checkoutTemplate?: ''|'classic'|'express'|'support',
  *     support?: S_merchant_payment_v1_CreatePaymentLinkSupport,
  *     reference?: string,
+ *     customFields?: list<S_merchant_payment_v1_PaymentLinkCustomFieldInput>,
  * }
  * @phpstan-type S_merchant_payment_v1_CreatePaymentLinkSupport array{
  *     presets?: list<S_merchant_payment_v1_PaymentLinkSupportPresetInput>,
@@ -558,12 +559,24 @@ namespace Zeny\Generated;
  *     email: string,
  *     phone: string,
  *     message: string,
+ *     customFields: list<S_merchant_payment_v1_PayerCustomField>,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PayerCustomField array{
+ *     key: string,
+ *     label: string,
+ *     value: string,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PayerCustomFieldInput array{
+ *     key?: string,
+ *     label?: string,
+ *     value?: string,
  * }
  * @phpstan-type S_merchant_payment_v1_PayerInput array{
  *     name?: string,
  *     email?: string,
  *     phone?: string,
  *     message?: string,
+ *     customFields?: list<S_merchant_payment_v1_PayerCustomFieldInput>,
  * }
  * @phpstan-type S_merchant_payment_v1_Payment array{
  *     id: string,
@@ -651,6 +664,21 @@ namespace Zeny\Generated;
  *     source: string,
  *     invoice: S_merchant_payment_v1_PaymentLinkInvoice|null,
  *     reference: string,
+ *     customFields: list<S_merchant_payment_v1_PaymentLinkCustomField>,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkCustomField array{
+ *     key: string,
+ *     label: string,
+ *     type: string,
+ *     required: bool,
+ *     options: list<string>,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkCustomFieldInput array{
+ *     key?: string,
+ *     label: string,
+ *     type?: 'text'|'numeric'|'dropdown',
+ *     required?: bool,
+ *     options?: list<string>,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentLinkInvoice array{
  *     id: string,
@@ -856,6 +884,9 @@ namespace Zeny\Generated;
  * @phpstan-type PaymentAttempt S_merchant_payment_v1_PaymentAttempt
  * @phpstan-type PaymentLink S_merchant_payment_v1_PaymentLink
  * @phpstan-type PaymentLinkList S_merchant_payment_v1_ListPaymentLinksResponse
+ * @phpstan-type PaymentLinkCustomField S_merchant_payment_v1_PaymentLinkCustomField
+ * @phpstan-type PaymentLinkCustomFieldInput S_merchant_payment_v1_PaymentLinkCustomFieldInput
+ * @phpstan-type PayerCustomField S_merchant_payment_v1_PayerCustomField
  * @phpstan-type Payout S_merchant_payout_v1_Payout
  * @phpstan-type Dispute S_merchant_payment_v1_Dispute
  * @phpstan-type DisputeList S_merchant_payment_v1_ListDisputesResponse
