@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Contract snapshot: a payment's settlement status may read `awaiting_funds` (the payment channel has settled it and the money is on its way to the bank; no `dueAt` yet, not withdrawable), and the balance gains `awaitingFunds`, the part of `pending` in that state. Types only; accept a status you do not know yet.
+
 ## 1.5.0
 
 - New `ownQris()`: ask for a QRIS in your business's own name. `retrieve()` reads where you stand (`ask` names the details to send, `consentVersion` the notice to agree to) and `request()` asks with them; our staff check every request before it goes on.
