@@ -20,6 +20,8 @@ Amounts are decimal strings, never numbers. Pass your own idempotency key derive
 
 `reference` is your own order number: printable text, at most 100 characters, unique in your project, and it never changes. Every payment through the link carries it back as `paymentLinkReference` (in the API and the `payment.paid` webhook), so you can find the order without storing the link id. Reusing one fails with `ConflictError` code `duplicate_reference`, and `$e->details[0]['id']` is the link that already has it. Links no longer take `feeBearer` or `platformFee`: no payment adds a fee on top of its price. A link made before still reads both, so accept them.
 
+`customFields` asks every payer up to 3 questions of your own (`type` `text`, `numeric` or `dropdown`, optionally `required`), such as a job or a field of study. The answers come back on the payment as `payer.customFields` (`key`, `label`, `value` in the link's order). Never ask for an ID number, card or bank details, a password, health or religion: such a label is refused.
+
 The other calls on a link: `retrieve($id)`, `list(['status' => 'active', 'limit' => 20])` (a cursor list: pass `nextCursor` back as `cursor` while `hasMore` is true; canceled links are left out), `search(['query' => 'INV-1042'])` (part of a name, a whole order number or a whole `pl_` id, same pages), `close($id)` (stops new payments), `reopen($id)` (fails for an expired or canceled link) and `cancel($id)` (only while the link has no payments; otherwise `ConflictError` with code `payment_link_has_payments`).
 
 ## Custom checkout
