@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zeny\Laravel;
 
+use Zeny\Domain\Repositories\BalanceRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
 use Zeny\Domain\Repositories\OwnQrisRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
@@ -29,4 +30,6 @@ interface ZenyApi
     public function testFunds(): TestFundsRepository;
 
     public function ownQris(): OwnQrisRepository;
+
+    public function balance(): BalanceRepository;
 }

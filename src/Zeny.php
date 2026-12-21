@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zeny;
 
+use Zeny\Domain\Repositories\BalanceRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
 use Zeny\Domain\Repositories\OwnQrisRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
@@ -12,6 +13,7 @@ use Zeny\Domain\Repositories\PayoutRepository;
 use Zeny\Domain\Repositories\TestFundsRepository;
 use Zeny\Infrastructure\Config;
 use Zeny\Infrastructure\Http\Psr18Transport;
+use Zeny\Infrastructure\Repositories\HttpBalanceRepository;
 use Zeny\Infrastructure\Repositories\HttpDisputeRepository;
 use Zeny\Infrastructure\Repositories\HttpOwnQrisRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentLinkRepository;
@@ -50,6 +52,9 @@ final class Zeny
     /** Ask for a QRIS in the business's own name, or a platform's client's. */
     public readonly OwnQrisRepository $ownQris;
 
+    /** Read the balance and its transactions, or a platform's client's. */
+    public readonly BalanceRepository $balance;
+
     /** Webhook helpers that need no API key, so a receiver can verify without a client. */
     public static function webhooks(): Webhooks
     {
@@ -72,5 +77,6 @@ final class Zeny
         $this->disputes = new HttpDisputeRepository($transport);
         $this->testFunds = new HttpTestFundsRepository($transport);
         $this->ownQris = new HttpOwnQrisRepository($transport);
+        $this->balance = new HttpBalanceRepository($transport);
     }
 }

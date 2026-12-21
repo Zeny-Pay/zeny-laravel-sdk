@@ -29,6 +29,9 @@ final class PhpStanTypeWriter
         'SearchPaymentLinksParams' => 'merchant.payment.v1.SearchPaymentLinksRequest',
         'CreatePayoutParams' => 'merchant.payout.v1.CreatePayoutRequest',
         'CreateTestFundsParams' => 'merchant.balance.v1.CreateTestFundsRequest',
+        'Balance' => 'merchant.balance.v1.Balance',
+        'BalanceTransaction' => 'merchant.balance.v1.BalanceTransaction',
+        'BalanceTransactionList' => 'merchant.balance.v1.ListBalanceTransactionsResponse',
         'OwnQris' => 'merchant.business.v1.OwnQris',
         'RequestOwnQrisParams' => 'merchant.business.v1.RequestOwnQrisRequest',
         'ClientConsent' => 'merchant.business.v1.SubBusinessClientConsent',
@@ -46,6 +49,8 @@ final class PhpStanTypeWriter
     private const SUB_BUSINESS_OWN_QRIS_PATH = '/api/merchant/v1/sub-businesses/{subBusinessId}/own-qris/request';
 
     private const PAYMENT_LINKS_PATH = '/api/merchant/v1/payment-links';
+
+    private const BALANCE_TRANSACTIONS_PATH = '/api/merchant/v1/balance-transactions';
 
     private readonly SchemaTyper $typer;
 
@@ -106,6 +111,7 @@ final class PhpStanTypeWriter
             'RequestSubBusinessOwnQrisParams' => $this->typer->type($this->bodySchema(self::SUB_BUSINESS_OWN_QRIS_PATH)),
             'ListDisputesParams' => $this->queryShape($this->operation(self::DISPUTES_PATH, 'get')),
             'ListPaymentLinksParams' => $this->queryShape($this->operation(self::PAYMENT_LINKS_PATH, 'get')),
+            'ListBalanceTransactionsParams' => $this->queryShape($this->operation(self::BALANCE_TRANSACTIONS_PATH, 'get')),
         ];
     }
 

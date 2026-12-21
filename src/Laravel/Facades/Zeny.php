@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Zeny\Laravel\Facades;
 
 use Illuminate\Support\Facades\Facade;
+use Zeny\Domain\Repositories\BalanceRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
 use Zeny\Domain\Repositories\OwnQrisRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
@@ -26,6 +27,7 @@ use Zeny\Zeny as Client;
  * @method static DisputeRepository disputes()
  * @method static TestFundsRepository testFunds()
  * @method static OwnQrisRepository ownQris()
+ * @method static BalanceRepository balance()
  */
 final class Zeny extends Facade
 {

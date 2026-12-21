@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Zeny\Domain\RequestOptions;
 use Zeny\Infrastructure\Http\RequestSpec;
+use Zeny\Infrastructure\Repositories\HttpBalanceRepository;
 use Zeny\Infrastructure\Repositories\HttpDisputeRepository;
 use Zeny\Infrastructure\Repositories\HttpOwnQrisRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentLinkRepository;
@@ -23,6 +24,7 @@ $key = new RequestOptions('k-1');
 $link = ['name' => 'Order #1042', 'amount' => $amount, 'instruments' => ['QRIS'], 'successRedirectUrl' => 'https://shop.example/thanks', 'description' => 'Two coffees', 'maxPayments' => 1, 'requiredPayerFields' => ['name', 'email'], 'expiredRedirectUrl' => 'https://shop.example/expired', 'reference' => 'INV-1042'];
 $payout = ['reference' => 'po-1', 'beneficiary' => 'ben_1', 'amount' => $amount];
 $ownQris = ['details' => ['regionCode' => '31.71.01.1001'], 'consentVersion' => '2026-12-11'];
+$txnFilters = ['type' => 'settlement', 'createdFrom' => '2026-12-01T00:00:00Z', 'createdTo' => '2026-12-21T00:00:00Z', 'limit' => 10, 'cursor' => 'c1'];
 $clientQris = ['consent' => ['acceptedAt' => '2026-12-07T03:00:00Z', 'ip' => '203.0.113.7', 'termsVersion' => '2026-12-11']];
 
 /** @var array<string, array{Closure(FakeTransport): mixed, array{string, string, array<string, string|int|null>, array<string, mixed>|null, string|null}}> $cases */
@@ -119,6 +121,26 @@ $cases = [
         fn (FakeTransport $t) => (new HttpOwnQrisRepository($t))->requestForSubBusiness('biz_2', ['consentVersion' => '2026-12-11']),
         ['POST', '/sub-businesses/biz_2/own-qris/request', [], ['consentVersion' => '2026-12-11'], null],
     ],
+    'balance.retrieve' => [
+        fn (FakeTransport $t) => (new HttpBalanceRepository($t))->retrieve(),
+        ['GET', '/balance', [], null, null],
+    ],
+    'balance.listTransactions' => [
+        fn (FakeTransport $t) => (new HttpBalanceRepository($t))->listTransactions($txnFilters),
+        ['GET', '/balance-transactions', $txnFilters, null, null],
+    ],
+    'balance.listTransactions without filters' => [
+        fn (FakeTransport $t) => (new HttpBalanceRepository($t))->listTransactions(),
+        ['GET', '/balance-transactions', [], null, null],
+    ],
+    'balance.retrieveForSubBusiness' => [
+        fn (FakeTransport $t) => (new HttpBalanceRepository($t))->retrieveForSubBusiness('biz_1'),
+        ['GET', '/sub-businesses/biz_1/balance', [], null, null],
+    ],
+    'balance.listTransactionsForSubBusiness' => [
+        fn (FakeTransport $t) => (new HttpBalanceRepository($t))->listTransactionsForSubBusiness('biz_1', $txnFilters),
+        ['GET', '/sub-businesses/biz_1/balance-transactions', $txnFilters, null, null],
+    ],
 ];
 
 foreach ($cases as $name => [$call, $expected]) {
@@ -162,4 +184,12 @@ test('a sub-business id must be a biz_ id', function (): void {
 
     expect(fn () => $repo->retrieveForSubBusiness('pl_1'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => $repo->requestForSubBusiness('biz_', ['consent' => ['acceptedAt' => '2026-12-07T03:00:00Z']]))->toThrow(InvalidArgumentException::class);
+});
+
+test('a sub-business balance needs a biz_ id', function (): void {
+    $transport = new FakeTransport;
+    $repo = new HttpBalanceRepository($transport);
+
+    expect(fn () => $repo->retrieveForSubBusiness('pl_1'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $repo->listTransactionsForSubBusiness('biz_'))->toThrow(InvalidArgumentException::class);
 });

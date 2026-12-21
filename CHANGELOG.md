@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
+- New `balance()`: `retrieve()` reads your balance (`available`, `pending` and its parts, `reserved`, `nextSettlementAt`, crypto) and `listTransactions($params)` a page of its movements, newest first (`type`, `createdFrom`, `createdTo`, `limit`, `cursor`).
+- For a platform: `retrieveForSubBusiness($id)` and `listTransactionsForSubBusiness($id, $params)` read one of your sub-businesses' balance with your own key.
+- Contract snapshot: a verification may read `reverification_required` and an own-QRIS request `revoked`; accept a status you do not know yet.
 - Contract snapshot: a payment's settlement status may read `awaiting_funds` (the payment channel has settled it and the money is on its way to the bank; no `dueAt` yet, not withdrawable), and the balance gains `awaitingFunds`, the part of `pending` in that state. Types only; accept a status you do not know yet.
 
 ## 1.5.0

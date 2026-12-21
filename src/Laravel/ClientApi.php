@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zeny\Laravel;
 
+use Zeny\Domain\Repositories\BalanceRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
 use Zeny\Domain\Repositories\OwnQrisRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
@@ -45,5 +46,10 @@ final class ClientApi implements ZenyApi
     public function ownQris(): OwnQrisRepository
     {
         return $this->client->ownQris;
+    }
+
+    public function balance(): BalanceRepository
+    {
+        return $this->client->balance;
     }
 }

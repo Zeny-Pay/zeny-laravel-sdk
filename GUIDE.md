@@ -189,6 +189,33 @@ $outlet = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
 $zeny->ownQris->requestForSubBusiness('biz_...', ['consentVersion' => $outlet['consentVersion']]);
 ```
 
+## Balance
+
+`balance` reads what you hold. `available` is what you may pay out now; `pending` is paid money still settling by the bank or payment channel, and `nextSettlementAt` says when the next part becomes available. `listTransactions` lists every movement of the available money, newest first: filter by `type` (`settlement`, `payout`, `reversal`, ...), `createdFrom` and `createdTo` (RFC 3339), and page with `limit` (at most 100, default 20) and `cursor` (pass `nextCursor` back while `hasMore` is true; a cursor only works with the filters that made it). A platform reads a sub-business (`biz_...`) with `retrieveForSubBusiness` and `listTransactionsForSubBusiness`.
+
+```php
+use Zeny\Zeny;
+
+$zeny = new Zeny((string) getenv('ZENY_SECRET_KEY'));
+
+$balance = $zeny->balance->retrieve()->toArray();
+echo $balance['available']['value'] ?? '0'; // what you may pay out now, e.g. "150000"
+
+// Every movement of the available money, newest first, a page at a time.
+$params = ['type' => 'settlement', 'createdFrom' => '2026-12-01T00:00:00Z', 'limit' => 100];
+do {
+    $page = $zeny->balance->listTransactions($params)->toArray();
+    foreach ($page['data'] as $transaction) {
+        echo $transaction['id'], ' ', $transaction['amount']['value'] ?? '', PHP_EOL;
+    }
+    $params['cursor'] = $page['nextCursor'];
+} while ($page['hasMore']);
+
+// A platform reads a sub-business the same way.
+$client = $zeny->balance->retrieveForSubBusiness('biz_...')->toArray();
+$firstPage = $zeny->balance->listTransactionsForSubBusiness('biz_...', ['limit' => 20])->toArray();
+```
+
 ## Errors
 
 Every failure is a `Zeny\Domain\Errors\ZenyError` subclass (`InvalidRequestError`, `AuthenticationError`, `PermissionError`, `NotFoundError`, `ConflictError`, `IdempotencyError`, `RateLimitError`, `OverloadedError`, `ProviderUnavailableError`, `ApiError`, `ConnectionError`, `SignatureVerificationError`). Branch on `$e->code`, which is stable, keep a default branch because new codes appear, and log `$e->requestId` so support can find the request. Invalid arguments (a malformed key, a bad option) throw `InvalidArgumentException` before any request.
