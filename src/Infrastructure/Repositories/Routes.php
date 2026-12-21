@@ -18,6 +18,10 @@ final class Routes
 
     public const TEST_FUNDS = '/test-funds';
 
+    public const BALANCE = '/balance';
+
+    public const BALANCE_TRANSACTIONS = '/balance-transactions';
+
     public const OWN_QRIS = '/own-qris';
 
     public const OWN_QRIS_REQUEST = '/own-qris/request';
@@ -77,6 +81,16 @@ final class Routes
     public static function subBusinessOwnQrisRequest(string $id): string
     {
         return self::fill('/sub-businesses/{id}/own-qris/request', self::businessId($id));
+    }
+
+    public static function subBusinessBalance(string $id): string
+    {
+        return self::fill('/sub-businesses/{id}/balance', self::businessId($id));
+    }
+
+    public static function subBusinessBalanceTransactions(string $id): string
+    {
+        return self::fill('/sub-businesses/{id}/balance-transactions', self::businessId($id));
     }
 
     /** A sub-business id, checked for its `biz_` prefix before it fills a path. */

@@ -292,6 +292,7 @@ namespace Zeny\Generated;
  *     lastAttempt: S_merchant_business_v1_SubBusinessVerificationSubmission|null,
  *     draft: S_merchant_business_v1_SubBusinessVerificationDraft|null,
  *     completeness: S_merchant_business_v1_SubBusinessVerificationCompleteness|null,
+ *     reverificationDueAt: string|null,
  * }
  * @phpstan-type S_merchant_business_v1_SubBusinessVerificationCheck array{
  *     kind: string,
@@ -896,6 +897,9 @@ namespace Zeny\Generated;
  * @phpstan-type SearchPaymentLinksParams S_merchant_payment_v1_SearchPaymentLinksRequest
  * @phpstan-type CreatePayoutParams S_merchant_payout_v1_CreatePayoutRequest
  * @phpstan-type CreateTestFundsParams S_merchant_balance_v1_CreateTestFundsRequest
+ * @phpstan-type Balance S_merchant_balance_v1_Balance
+ * @phpstan-type BalanceTransaction S_merchant_balance_v1_BalanceTransaction
+ * @phpstan-type BalanceTransactionList S_merchant_balance_v1_ListBalanceTransactionsResponse
  * @phpstan-type OwnQris S_merchant_business_v1_OwnQris
  * @phpstan-type RequestOwnQrisParams S_merchant_business_v1_RequestOwnQrisRequest
  * @phpstan-type ClientConsent S_merchant_business_v1_SubBusinessClientConsent
@@ -925,6 +929,13 @@ namespace Zeny\Generated;
  *     limit?: int,
  *     cursor?: string,
  *     source?: ''|'payment_link'|'subscription_invoice',
+ * }
+ * @phpstan-type ListBalanceTransactionsParams array{
+ *     limit?: int,
+ *     cursor?: string,
+ *     type?: ''|'settlement'|'payout'|'reversal'|'dispute_hold'|'dispute_release'|'dispute_loss'|'transfer'|'payment'|'refund'|'conversion'|'test_funds'|'topup'|'adjustment',
+ *     createdFrom?: string,
+ *     createdTo?: string,
  * }
  * @phpstan-type ZenyEventType 'dispute.closed'|'dispute.opened'|'invoice.created'|'invoice.paid'|'invoice.payment_failed'|'invoice.uncollectible'|'payment.expired'|'payment.paid'|'payment_attempt.failed'|'payout.canceled'|'payout.failed'|'payout.paid'|'payout.rejected'|'refund.failed'|'refund.rejected'|'refund.succeeded'|'sub_business.action_required'|'sub_business.rejected'|'sub_business.verified'|'subscription.activated'|'subscription.canceled'|'subscription.past_due'|'subscription.unpaid'|'webhook.signature_check'|'webhook.test'
  * @phpstan-type ZenyEvent array{
