@@ -1342,7 +1342,7 @@
           "PaymentLinkService"
         ],
         "summary": "Create payment link",
-        "description": "Creates an active payment link. A business that is not live answers\n`403 merchant_not_live`, and an archived project `403 project_archived`.\nAn `amount` that none of the link's methods accepts (every one has a\nhigher minimum or a lower maximum) answers\n`400 amount_outside_method_limits`.\nA retry with the same `Idempotency-Key` and\nbody answers the first link with `Idempotent-Replayed: true`; the key\nwith another body answers `422 idempotency_key_reused`.",
+        "description": "Creates an active payment link. A business that is not live answers\n`403 merchant_not_live`, and an archived project `403 project_archived`.\nAn `amount` that none of the link's methods accepts (every one has a\nhigher minimum or a lower maximum) answers\n`400 amount_outside_method_limits`.\nWith `items`, a product your project does not have answers\n`404 product_not_found`, an archived one `409 product_archived`, and an\n`amount` that is not the items' total `409 items_total_mismatch` (one\nno link could ask, such as `0`, `400 invalid_amount`).\nA retry with the same `Idempotency-Key` and\nbody answers the first link with `Idempotent-Replayed: true`; the key\nwith another body answers `422 idempotency_key_reused`.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -1403,6 +1403,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Permission"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
@@ -2662,7 +2665,7 @@
           "PayoutService"
         ],
         "summary": "Create payout",
-        "description": "Requests a payout and reserves its money (`debit`) from the project's\navailable balance. The `reference` is your own id and is unique in the\nproject; reusing it answers `409 duplicate_reference`, with the existing\npayout's id in `error.details[0].id`. The beneficiary must exist\n(`404 beneficiary_not_found`), not be deleted (`409\nbeneficiary_deleted`) and have a passing name check\n(`409 name_check_required`, `409 name_check_failed`; `409\nname_check_pending` while staff verify the account by hand). The balance must\ncover the debit (`409 insufficient_balance`), and the amount the fee\nwhen the beneficiary bears it (`400 amount_below_fee`). A merchant that\ncannot send money now is `403 merchant_not_live`, an archived project\n`403 project_archived`, and a merchant that owes the platform\n`409 outstanding_debt`. A sub-business cannot pay out to an account its\nplatform, or one of the platform's own accounts, has saved\n(`400 platform_account_not_allowed`).",
+        "description": "Requests a payout and reserves its money (`debit`) from the project's\navailable balance. The `reference` is your own id and is unique in the\nproject; reusing it answers `409 duplicate_reference`, with the existing\npayout's id in `error.details[0].id`. The beneficiary must exist\n(`404 beneficiary_not_found`), not be deleted (`409\nbeneficiary_deleted`) and have a passing name check\n(`409 name_check_required`, `409 name_check_failed`; `409\nname_check_pending` while staff verify the account by hand), and have\nbeen saved at least 24 hours ago (`409 beneficiary_waiting_period`, its\nmessage names the time it can be paid from: ask again then). The\nbalance must\ncover the debit (`409 insufficient_balance`), and the amount the fee\nwhen the beneficiary bears it (`400 amount_below_fee`). A merchant that\ncannot send money now is `403 merchant_not_live`, an archived project\n`403 project_archived`, and a merchant that owes the platform\n`409 outstanding_debt`. A sub-business cannot pay out to an account its\nplatform, or one of the platform's own accounts, has saved\n(`400 platform_account_not_allowed`).",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -3863,7 +3866,7 @@
           "SubBusinessBalanceService"
         ],
         "summary": "List sub business balance transactions",
-        "description": "Lists the movements of the sub-business's available money, newest\nfirst, a page at a time, as `ListBalanceTransactions` does for your own\nproject. A cursor is valid only with the sub-business and the filters of\nthe request that issued it.",
+        "description": "Lists the movements of the sub-business's available money, newest\nfirst, a page at a time, as `ListBalanceTransactions` does for your own\nproject. Resend the same sub-business and filters with the cursor of\nthe request that issued it.",
         "parameters": [
           {
             "name": "subBusinessId",
@@ -11154,6 +11157,25 @@
           "wallet"
         ]
       },
+      "merchant.payment.v1.CreatePaymentLinkItem": {
+        "type": "object",
+        "description": "CreatePaymentLinkItem is one product a new link sells and how many of it.",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^prd_[0-9a-f-]{36}$",
+            "description": "The product's id (`prd_…`), as the dashboard's Products page shows it."
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 999,
+            "description": "How many, 1 to 999."
+          }
+        },
+        "additionalProperties": false
+      },
       "merchant.payment.v1.CreatePaymentLinkRequest": {
         "type": "object",
         "description": "CreatePaymentLinkRequest is the payment link to create.",
@@ -11247,6 +11269,14 @@
             },
             "maxItems": 3,
             "description": "Up to 3 questions the pay page asks every payer, in this order, besides\ntheir name, email and phone (\"Occupation\", \"Field of study\"). Answers\ncome back on the payment as `payer.customFields`. Never ask for an ID\nnumber, card or bank details, a password, health or religion: a label\nthat does answers `400 invalid_payment_link` on `customFields`.\nOmit it, or send `[]`, for none. They never change once the link is\nmade."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.CreatePaymentLinkItem"
+            },
+            "maxItems": 100,
+            "description": "The products the link sells and how many of each: active products of the\nlink's project, at most 100 items; the same product twice is added up.\nThe link's `amount` is then their total at today's prices, and the payer\nsees each one before paying. Names and prices are copied when the link\nis made: editing or archiving a product later never changes the link.\nLeave `amount` out, or send the total you expect: another valid amount\nanswers `409 items_total_mismatch`, with the total in `error.details`. An\narchived product answers `409 product_archived`, one you do not have\n`404 product_not_found`. Not with a support page. Omit it, or send `[]`,\nfor a link without products."
           }
         },
         "required": [
@@ -12858,6 +12888,13 @@
               "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkCustomField"
             },
             "description": "The questions the pay page asks every payer, in order; `[]` when none."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/merchant.payment.v1.PaymentLinkItem"
+            },
+            "description": "The products the link was made with, in order, at the price they had\nthen; their amounts add up to `amount`. `[]` for a link without\nproducts, and always `[]` in a list: retrieve the link to read them."
           }
         },
         "required": [
@@ -12883,7 +12920,8 @@
           "source",
           "invoice",
           "reference",
-          "customFields"
+          "customFields",
+          "items"
         ]
       },
       "merchant.payment.v1.PaymentLinkCustomField": {
@@ -13019,6 +13057,49 @@
           "status",
           "periodStart",
           "periodEnd"
+        ]
+      },
+      "merchant.payment.v1.PaymentLinkItem": {
+        "type": "object",
+        "description": "PaymentLinkItem is one product a link sells, as it was when the link was\nmade.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The product's name then."
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many, 1 to 999."
+          },
+          "unitPrice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The product's price then."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/type.v1.Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`unitPrice` times `quantity`."
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unitPrice",
+          "amount"
         ]
       },
       "merchant.payment.v1.PaymentLinkPlatformFee": {

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `paymentLinks()->create` takes `items`: products from your dashboard with a quantity each. The link costs their total and the payer sees each one; the link reads them back in `items`. Optional: a link without them works as before. New refusals: `items_total_mismatch`, `product_archived` and `product_not_found`.
+
 ## 1.6.0
 
 - New `balance()`: `retrieve()` reads your balance (`available`, `pending` and its parts, `reserved`, `nextSettlementAt`, crypto) and `listTransactions($params)` a page of its movements, newest first (`type`, `createdFrom`, `createdTo`, `limit`, `cursor`).

@@ -425,6 +425,10 @@ namespace Zeny\Generated;
  * @phpstan-type S_merchant_payment_v1_CardMethod array{
  *     wallet: string,
  * }
+ * @phpstan-type S_merchant_payment_v1_CreatePaymentLinkItem array{
+ *     productId?: string,
+ *     quantity?: int,
+ * }
  * @phpstan-type S_merchant_payment_v1_CreatePaymentLinkRequest array{
  *     name: string,
  *     amount?: S_type_v1_MoneyInput,
@@ -439,6 +443,7 @@ namespace Zeny\Generated;
  *     support?: S_merchant_payment_v1_CreatePaymentLinkSupport,
  *     reference?: string,
  *     customFields?: list<S_merchant_payment_v1_PaymentLinkCustomFieldInput>,
+ *     items?: list<S_merchant_payment_v1_CreatePaymentLinkItem>,
  * }
  * @phpstan-type S_merchant_payment_v1_CreatePaymentLinkSupport array{
  *     presets?: list<S_merchant_payment_v1_PaymentLinkSupportPresetInput>,
@@ -666,6 +671,7 @@ namespace Zeny\Generated;
  *     invoice: S_merchant_payment_v1_PaymentLinkInvoice|null,
  *     reference: string,
  *     customFields: list<S_merchant_payment_v1_PaymentLinkCustomField>,
+ *     items: list<S_merchant_payment_v1_PaymentLinkItem>,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentLinkCustomField array{
  *     key: string,
@@ -687,6 +693,12 @@ namespace Zeny\Generated;
  *     status: string,
  *     periodStart: string|null,
  *     periodEnd: string|null,
+ * }
+ * @phpstan-type S_merchant_payment_v1_PaymentLinkItem array{
+ *     name: string,
+ *     quantity: int,
+ *     unitPrice: S_type_v1_Money|null,
+ *     amount: S_type_v1_Money|null,
  * }
  * @phpstan-type S_merchant_payment_v1_PaymentLinkPlatformFee array{
  *     amount: S_type_v1_Money|null,
@@ -886,6 +898,7 @@ namespace Zeny\Generated;
  * @phpstan-type PaymentLink S_merchant_payment_v1_PaymentLink
  * @phpstan-type PaymentLinkList S_merchant_payment_v1_ListPaymentLinksResponse
  * @phpstan-type PaymentLinkCustomField S_merchant_payment_v1_PaymentLinkCustomField
+ * @phpstan-type PaymentLinkItem S_merchant_payment_v1_PaymentLinkItem
  * @phpstan-type PaymentLinkCustomFieldInput S_merchant_payment_v1_PaymentLinkCustomFieldInput
  * @phpstan-type PayerCustomField S_merchant_payment_v1_PayerCustomField
  * @phpstan-type Payout S_merchant_payout_v1_Payout
