@@ -18,6 +18,7 @@ final class PhpStanTypeWriter
         'PaymentLink' => 'merchant.payment.v1.PaymentLink',
         'PaymentLinkList' => 'merchant.payment.v1.ListPaymentLinksResponse',
         'PaymentLinkCustomField' => 'merchant.payment.v1.PaymentLinkCustomField',
+        'PaymentLinkItem' => 'merchant.payment.v1.PaymentLinkItem',
         'PaymentLinkCustomFieldInput' => 'merchant.payment.v1.PaymentLinkCustomFieldInput',
         'PayerCustomField' => 'merchant.payment.v1.PayerCustomField',
         'Payout' => 'merchant.payout.v1.Payout',
