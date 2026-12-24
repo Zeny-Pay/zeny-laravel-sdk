@@ -24,6 +24,8 @@ Amounts are decimal strings, never numbers. Pass your own idempotency key derive
 
 The other calls on a link: `retrieve($id)`, `list(['status' => 'active', 'limit' => 20])` (a cursor list: pass `nextCursor` back as `cursor` while `hasMore` is true; canceled links are left out), `search(['query' => 'INV-1042'])` (part of a name, a whole order number or a whole `pl_` id, same pages), `close($id)` (stops new payments), `reopen($id)` (fails for an expired or canceled link) and `cancel($id)` (only while the link has no payments; otherwise `ConflictError` with code `payment_link_has_payments`).
 
+Price a link in `USD`, `MYR` or `SGD` by sending that `currency`: the payer's card is charged exactly that price, only the card is offered, and you receive rupiah, which follows the exchange rate, less the cost of converting it. The link reads back in its own currency; its payments' `amount`, `fees` and `net` stay in IDR. A currency none of your payment methods can charge is refused with `currency_not_supported`.
+
 ## Custom checkout
 
 To build the checkout page yourself, create a payment, start an attempt with the payer's chosen instrument, then show the payer what `nextAction` asks.
