@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: a payment link may be priced in `USD`, `MYR` or `SGD` (`amount.currency`); the payer's card is charged exactly that and you receive rupiah. No code change: the package already sends any currency.
+
 ## 1.6.0
 
 - New `balance()`: `retrieve()` reads your balance (`available`, `pending` and its parts, `reserved`, `nextSettlementAt`, crypto) and `listTransactions($params)` a page of its movements, newest first (`type`, `createdFrom`, `createdTo`, `limit`, `cursor`).
