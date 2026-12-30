@@ -883,6 +883,7 @@ namespace Zeny\Generated;
  * @phpstan-type PaymentLink S_merchant_payment_v1_PaymentLink
  * @phpstan-type PaymentLinkList S_merchant_payment_v1_ListPaymentLinksResponse
  * @phpstan-type PaymentLinkCustomField S_merchant_payment_v1_PaymentLinkCustomField
+ * @phpstan-type PaymentLinkItem S_merchant_payment_v1_PaymentLinkItem
  * @phpstan-type PaymentLinkCustomFieldInput S_merchant_payment_v1_PaymentLinkCustomFieldInput
  * @phpstan-type PayerCustomField S_merchant_payment_v1_PayerCustomField
  * @phpstan-type Payout S_merchant_payout_v1_Payout

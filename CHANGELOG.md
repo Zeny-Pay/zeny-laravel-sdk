@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.7.0
 
+- `paymentLinks()->create` takes `items`: products from your dashboard with a quantity each. The link costs their total and the payer sees each one; the link reads them back in `items`. Optional: a link without them works as before. New refusals: `items_total_mismatch`, `product_archived` and `product_not_found`.
 - Breaking: `ownQris()` is gone, with its types. The API no longer takes a request for a QRIS in your own name (`/own-qris` and `/sub-businesses/{id}/own-qris` answer `404`); QRIS payments run on the shared QRIS as before.
 - Docs: a payment link may be priced in `USD`, `MYR` or `SGD` (`amount.currency`); the payer's card is charged exactly that and you receive rupiah. No code change: the package already sends any currency.
 

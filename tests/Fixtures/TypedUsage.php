@@ -20,6 +20,7 @@ use Zeny\Generated\MerchantV1;
  * @phpstan-import-type CreatePaymentLinkParams from MerchantV1
  * @phpstan-import-type PaymentLinkCustomField from MerchantV1
  * @phpstan-import-type PayerCustomField from MerchantV1
+ * @phpstan-import-type PaymentLinkItem from MerchantV1
  */
 final class TypedUsage
 {
@@ -46,6 +47,24 @@ final class TypedUsage
         return ['name' => 'Pelatihan Data Analyst', 'customFields' => [
             ['key' => 'pekerjaan', 'label' => 'Pekerjaan', 'type' => 'dropdown', 'required' => true, 'options' => ['Mahasiswa', 'Karyawan']],
         ]];
+    }
+
+    /**
+     * A link's products go in as ids and quantities, never prices.
+     *
+     * @return CreatePaymentLinkParams
+     */
+    public static function linkWithProducts(): array
+    {
+        return ['name' => 'Paket sarapan', 'items' => [
+            ['productId' => 'prd_0195a1b2-0000-7000-8000-000000000001', 'quantity' => 2],
+        ]];
+    }
+
+    /** @param PaymentLinkItem $item */
+    public static function itemName(array $item): string
+    {
+        return $item['name'];
     }
 
     /** @param PaymentLinkCustomField $question */
