@@ -22,10 +22,6 @@ final class Routes
 
     public const BALANCE_TRANSACTIONS = '/balance-transactions';
 
-    public const OWN_QRIS = '/own-qris';
-
-    public const OWN_QRIS_REQUEST = '/own-qris/request';
-
     public const PAYMENT_LINKS = '/payment-links';
 
     public const PAYMENT_LINK_SEARCH = '/payment-links/search';
@@ -71,16 +67,6 @@ final class Routes
     public static function dispute(string $id): string
     {
         return self::fill('/disputes/{id}', $id);
-    }
-
-    public static function subBusinessOwnQris(string $id): string
-    {
-        return self::fill('/sub-businesses/{id}/own-qris', self::businessId($id));
-    }
-
-    public static function subBusinessOwnQrisRequest(string $id): string
-    {
-        return self::fill('/sub-businesses/{id}/own-qris/request', self::businessId($id));
     }
 
     public static function subBusinessBalance(string $id): string

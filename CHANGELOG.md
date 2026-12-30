@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Breaking: `ownQris()` is gone, with its types. The API no longer takes a request for a QRIS in your own name (`/own-qris` and `/sub-businesses/{id}/own-qris` answer `404`); QRIS payments run on the shared QRIS as before.
 - Docs: a payment link may be priced in `USD`, `MYR` or `SGD` (`amount.currency`); the payer's card is charged exactly that and you receive rupiah. No code change: the package already sends any currency.
 
 ## 1.6.0
