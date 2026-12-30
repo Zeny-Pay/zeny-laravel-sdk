@@ -158,39 +158,6 @@ Route::post('/webhooks/shopify/orders', function (Request $request): Response {
 - Getting the link's `url` to the customer is up to you, for example in the order confirmation email.
 - Shopify retries a webhook that does not get a 2xx, and may send the same one twice. The idempotency key makes a repeat safe.
 
-## Your own QRIS
-
-By default your QRIS payments run on a QRIS the platform holds. `ownQris` asks for one registered in your business's own name. Read first: `ask` names the details still needed and `consentVersion` the notice to agree to. Our staff check every request before it goes on to the QRIS issuer, and asking twice changes nothing. A tax card photo (`ask.taxCardPhoto`) is uploaded in the dashboard. A platform asks for a client sub-business with that client's own consent record.
-
-```php
-use Zeny\Zeny;
-
-$zeny = new Zeny((string) getenv('ZENY_SECRET_KEY'));
-
-$own = $zeny->ownQris->retrieve()->toArray();
-if ($own['status'] === 'available' && ! ($own['ask']['taxCardPhoto'] ?? false)) {
-    $asked = $zeny->ownQris->request([
-        'details' => ($own['ask']['village'] ?? false) ? ['regionCode' => '31.71.01.1001'] : [],
-        'consentVersion' => $own['consentVersion'], // the notice your business agreed to
-    ])->toArray();
-    echo $asked['status']; // "checking": our staff check it first
-}
-
-// A platform asks for a client, with the client's own consent record.
-$client = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
-$zeny->ownQris->requestForSubBusiness('biz_...', [
-    'consent' => [
-        'acceptedAt' => '2026-12-16T03:00:00Z',
-        'ip' => '203.0.113.7',
-        'termsVersion' => $client['consentVersion'],
-    ],
-]);
-
-// An owned account (your own outlet) asks on your verification, with your notice version.
-$outlet = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
-$zeny->ownQris->requestForSubBusiness('biz_...', ['consentVersion' => $outlet['consentVersion']]);
-```
-
 ## Balance
 
 `balance` reads what you hold. `available` is what you may pay out now; `pending` is paid money still settling by the bank or payment channel, and `nextSettlementAt` says when the next part becomes available. `listTransactions` lists every movement of the available money, newest first: filter by `type` (`settlement`, `payout`, `reversal`, ...), `createdFrom` and `createdTo` (RFC 3339), and page with `limit` (at most 100, default 20) and `cursor` (pass `nextCursor` back while `hasMore` is true; a cursor only works with the filters that made it). A platform reads a sub-business (`biz_...`) with `retrieveForSubBusiness` and `listTransactionsForSubBusiness`.
