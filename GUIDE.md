@@ -26,6 +26,8 @@ Amounts are decimal strings, never numbers. Pass your own idempotency key derive
 
 The other calls on a link: `retrieve($id)`, `list(['status' => 'active', 'limit' => 20])` (a cursor list: pass `nextCursor` back as `cursor` while `hasMore` is true; canceled links are left out), `search(['query' => 'INV-1042'])` (part of a name, a whole order number or a whole `pl_` id, same pages), `close($id)` (stops new payments), `reopen($id)` (fails for an expired or canceled link) and `cancel($id)` (only while the link has no payments; otherwise `ConflictError` with code `payment_link_has_payments`).
 
+Price a link in `USD`, `MYR` or `SGD` by sending that `currency`: the payer's card is charged exactly that price, only the card is offered, and you receive rupiah, which follows the exchange rate, less the cost of converting it. The link reads back in its own currency; its payments' `amount`, `fees` and `net` stay in IDR. A currency none of your payment methods can charge is refused with `currency_not_supported`.
+
 ## Custom checkout
 
 To build the checkout page yourself, create a payment, start an attempt with the payer's chosen instrument, then show the payer what `nextAction` asks.
@@ -157,39 +159,6 @@ Route::post('/webhooks/shopify/orders', function (Request $request): Response {
 - Keep the link id with your order record, like any other link. When the `payment.paid` webhook arrives, the payment's `paymentLink` is that id, so you know which Shopify order to mark paid (through Shopify's Admin API, which this package does not call).
 - Getting the link's `url` to the customer is up to you, for example in the order confirmation email.
 - Shopify retries a webhook that does not get a 2xx, and may send the same one twice. The idempotency key makes a repeat safe.
-
-## Your own QRIS
-
-By default your QRIS payments run on a QRIS the platform holds. `ownQris` asks for one registered in your business's own name. Read first: `ask` names the details still needed and `consentVersion` the notice to agree to. Our staff check every request before it goes on to the QRIS issuer, and asking twice changes nothing. A tax card photo (`ask.taxCardPhoto`) is uploaded in the dashboard. A platform asks for a client sub-business with that client's own consent record.
-
-```php
-use Zeny\Zeny;
-
-$zeny = new Zeny((string) getenv('ZENY_SECRET_KEY'));
-
-$own = $zeny->ownQris->retrieve()->toArray();
-if ($own['status'] === 'available' && ! ($own['ask']['taxCardPhoto'] ?? false)) {
-    $asked = $zeny->ownQris->request([
-        'details' => ($own['ask']['village'] ?? false) ? ['regionCode' => '31.71.01.1001'] : [],
-        'consentVersion' => $own['consentVersion'], // the notice your business agreed to
-    ])->toArray();
-    echo $asked['status']; // "checking": our staff check it first
-}
-
-// A platform asks for a client, with the client's own consent record.
-$client = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
-$zeny->ownQris->requestForSubBusiness('biz_...', [
-    'consent' => [
-        'acceptedAt' => '2026-12-16T03:00:00Z',
-        'ip' => '203.0.113.7',
-        'termsVersion' => $client['consentVersion'],
-    ],
-]);
-
-// An owned account (your own outlet) asks on your verification, with your notice version.
-$outlet = $zeny->ownQris->retrieveForSubBusiness('biz_...')->toArray();
-$zeny->ownQris->requestForSubBusiness('biz_...', ['consentVersion' => $outlet['consentVersion']]);
-```
 
 ## Balance
 

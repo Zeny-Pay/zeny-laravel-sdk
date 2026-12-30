@@ -6,7 +6,6 @@ namespace Zeny;
 
 use Zeny\Domain\Repositories\BalanceRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
-use Zeny\Domain\Repositories\OwnQrisRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
 use Zeny\Domain\Repositories\PaymentRepository;
 use Zeny\Domain\Repositories\PayoutRepository;
@@ -15,7 +14,6 @@ use Zeny\Infrastructure\Config;
 use Zeny\Infrastructure\Http\Psr18Transport;
 use Zeny\Infrastructure\Repositories\HttpBalanceRepository;
 use Zeny\Infrastructure\Repositories\HttpDisputeRepository;
-use Zeny\Infrastructure\Repositories\HttpOwnQrisRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentLinkRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentRepository;
 use Zeny\Infrastructure\Repositories\HttpPayoutRepository;
@@ -49,9 +47,6 @@ final class Zeny
     /** Credit test funds. Sandbox only. */
     public readonly TestFundsRepository $testFunds;
 
-    /** Ask for a QRIS in the business's own name, or a platform's client's. */
-    public readonly OwnQrisRepository $ownQris;
-
     /** Read the balance and its transactions, or a platform's client's. */
     public readonly BalanceRepository $balance;
 
@@ -76,7 +71,6 @@ final class Zeny
         $this->payouts = new HttpPayoutRepository($transport);
         $this->disputes = new HttpDisputeRepository($transport);
         $this->testFunds = new HttpTestFundsRepository($transport);
-        $this->ownQris = new HttpOwnQrisRepository($transport);
         $this->balance = new HttpBalanceRepository($transport);
     }
 }

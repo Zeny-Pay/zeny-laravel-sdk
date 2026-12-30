@@ -214,28 +214,6 @@ namespace Zeny\Generated;
  *     hasMore: bool,
  *     nextCursor: string,
  * }
- * @phpstan-type S_merchant_business_v1_OwnQris array{
- *     object: string,
- *     status: string,
- *     returnReason: string,
- *     ask: S_merchant_business_v1_OwnQrisAsk|null,
- *     consentVersion: string,
- * }
- * @phpstan-type S_merchant_business_v1_OwnQrisAsk array{
- *     village: bool,
- *     category: bool,
- *     taxNumber: bool,
- *     taxCardPhoto: bool,
- * }
- * @phpstan-type S_merchant_business_v1_OwnQrisDetails array{
- *     regionCode?: string,
- *     merchantCategoryCode?: string,
- *     taxNumber?: string,
- * }
- * @phpstan-type S_merchant_business_v1_RequestOwnQrisRequest array{
- *     details?: S_merchant_business_v1_OwnQrisDetails,
- *     consentVersion: string,
- * }
  * @phpstan-type S_merchant_business_v1_SubBusiness array{
  *     id: string,
  *     object: string,
@@ -328,6 +306,8 @@ namespace Zeny\Generated;
  *     registrationNumber: string,
  *     wizard: S_merchant_business_v1_SubBusinessVerificationWizard|null,
  *     shareholders: list<S_merchant_business_v1_SubBusinessVerificationShareholder>,
+ *     industry: string,
+ *     productDescription: string,
  * }
  * @phpstan-type S_merchant_business_v1_SubBusinessVerificationMissingItem array{
  *     kind: string,
@@ -857,6 +837,10 @@ namespace Zeny\Generated;
  * @phpstan-type S_merchant_webhook_v1_WebhookTestEvent_Data array{
  *     object: S_merchant_webhook_v1_WebhookEndpoint,
  * }
+ * @phpstan-type S_type_v1_DisplayPaymentCode array{
+ *     store: string,
+ *     code: string,
+ * }
  * @phpstan-type S_type_v1_DisplayQr array{
  *     data: string,
  *     imageUrl: string,
@@ -885,6 +869,7 @@ namespace Zeny\Generated;
  *     displayQr: S_type_v1_DisplayQr|null,
  *     redirect: S_type_v1_Redirect|null,
  *     openApp: S_type_v1_OpenApp|null,
+ *     displayPaymentCode: S_type_v1_DisplayPaymentCode|null,
  * }
  * @phpstan-type S_type_v1_OpenApp array{
  *     url: string,
@@ -913,9 +898,6 @@ namespace Zeny\Generated;
  * @phpstan-type Balance S_merchant_balance_v1_Balance
  * @phpstan-type BalanceTransaction S_merchant_balance_v1_BalanceTransaction
  * @phpstan-type BalanceTransactionList S_merchant_balance_v1_ListBalanceTransactionsResponse
- * @phpstan-type OwnQris S_merchant_business_v1_OwnQris
- * @phpstan-type RequestOwnQrisParams S_merchant_business_v1_RequestOwnQrisRequest
- * @phpstan-type ClientConsent S_merchant_business_v1_SubBusinessClientConsent
  * @phpstan-type ApiErrorBody S_Error
  * @phpstan-type PaymentEvent S_merchant_payment_v1_PaymentEvent
  * @phpstan-type PaymentAttemptEvent S_merchant_payment_v1_PaymentAttemptEvent
@@ -924,11 +906,6 @@ namespace Zeny\Generated;
  * @phpstan-type CreatePaymentAttemptParams array{
  *     instrument: string,
  *     returnUrl?: string,
- * }
- * @phpstan-type RequestSubBusinessOwnQrisParams array{
- *     details?: S_merchant_business_v1_OwnQrisDetails,
- *     consent?: S_merchant_business_v1_SubBusinessClientConsent,
- *     consentVersion?: string,
  * }
  * @phpstan-type ListDisputesParams array{
  *     status?: ''|'open'|'won'|'lost',
