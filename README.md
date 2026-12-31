@@ -136,10 +136,10 @@ Webhooks can arrive twice, so the route saves each event once by its id and igno
 |---|---|
 | **Payment links** | Create, list, search, close, reopen and cancel hosted checkout links. Search finds a link by part of its name, your order number (`reference`) or its id. Limit how many times a link can be paid, and ask for the payer's name, email or phone. |
 | **Payments** | Build your own checkout: create a payment, then show the customer a QR code, a virtual account number or an e-wallet redirect. |
-| **Payouts** | Send money out to a bank account, and cancel a payout before it goes out. |
+| **Payouts** | Send money to a bank account or e-wallet, cancel a payout before it goes out, and fill the balance payouts are paid from. |
 | **Disputes** | See the disputes raised on your payments. |
-| **Sandbox test funds** | Top up your Sandbox balance to try payouts. |
-| **Balance** | See what you can pay out, what is still settling, and every movement of your money, or, as a platform, a client's. |
+| **Sandbox test funds** | Add test money to your Sandbox balance. |
+| **Balance** | See what you can withdraw and pay out, what is still settling, and every movement of your money, or, as a platform, a client's. |
 
 Every option and edge case is in the **[Guide](GUIDE.md)**:
 
@@ -148,6 +148,7 @@ Every option and edge case is in the **[Guide](GUIDE.md)**:
 - [Laravel setup and config](GUIDE.md#laravel-setup)
 - [Webhooks without Laravel](GUIDE.md#webhooks)
 - [Shopify orders](GUIDE.md#shopify-orders)
+- [Payouts and the disbursement balance](GUIDE.md#payouts-and-the-disbursement-balance)
 - [Balance](GUIDE.md#balance)
 - [Handling errors](GUIDE.md#errors)
 - [Safe retries](GUIDE.md#idempotency-and-retries)

@@ -6,6 +6,7 @@ namespace Zeny\Laravel\Facades;
 
 use Illuminate\Support\Facades\Facade;
 use Zeny\Domain\Repositories\BalanceRepository;
+use Zeny\Domain\Repositories\DisbursementFundingRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
 use Zeny\Domain\Repositories\PaymentRepository;
@@ -24,6 +25,7 @@ use Zeny\Zeny as Client;
  * @method static PaymentRepository payments()
  * @method static PayoutRepository payouts()
  * @method static DisputeRepository disputes()
+ * @method static DisbursementFundingRepository disbursementFundings()
  * @method static TestFundsRepository testFunds()
  * @method static BalanceRepository balance()
  */

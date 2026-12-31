@@ -7,7 +7,7 @@ use Zeny\Zeny;
 $zeny = new Zeny((string) getenv('ZENY_SECRET_KEY'));
 
 $balance = $zeny->balance->retrieve()->toArray();
-echo $balance['available']['value'] ?? '0'; // what you may pay out now, e.g. "150000"
+echo $balance['available']['value'] ?? '0'; // what you may withdraw now, e.g. "150000"
 
 // Every movement of the available money, newest first, a page at a time.
 $params = ['type' => 'settlement', 'createdFrom' => '2026-12-01T00:00:00Z', 'limit' => 100];

@@ -160,9 +160,44 @@ Route::post('/webhooks/shopify/orders', function (Request $request): Response {
 - Getting the link's `url` to the customer is up to you, for example in the order confirmation email.
 - Shopify retries a webhook that does not get a 2xx, and may send the same one twice. The idempotency key makes a repeat safe.
 
+## Payouts and the disbursement balance
+
+Payouts are paid from your disbursement balance. Money from your payments settles into another balance, the available one, so fill the disbursement balance first: a payout it does not cover is refused with `insufficient_balance`. A top-up by bank transfer, in the dashboard, has no fee from us. Or move money from your available balance:
+
+```php
+use Zeny\Domain\Errors\ConflictError;
+use Zeny\Zeny;
+
+$zeny = new Zeny((string) getenv('ZENY_SECRET_KEY'));
+
+$quote = $zeny->disbursementFundings->quote(['amount' => '500000'])->toArray();
+echo $quote['fee']['value'] ?? '', ' ', $quote['total']['value'] ?? ''; // show both before you move the money
+
+if ($quote['covered'] && $quote['total'] !== null) {
+    try {
+        $move = $zeny->disbursementFundings->create([
+            'amount' => ['value' => '500000', 'currency' => 'IDR'], // arrives in full
+            'expectedTotal' => ['value' => $quote['total']['value'], 'currency' => 'IDR'],
+        ])->toArray();
+        echo $move['id']; // bmv_...: spendable by payouts at once
+    } catch (ConflictError $e) {
+        if ($e->code !== 'disbursement_funding_fee_changed') {
+            throw $e;
+        }
+        echo 'The fee changed, so nothing was moved. Read the quote again.';
+    }
+}
+```
+
+- **A move has a fee,** the same as a withdrawal, taken on top of the amount. Each payout you send later has its own fee.
+- **It cannot be moved back** to the available balance or withdrawn to your own account.
+- `expectedTotal` is the quote's `total`. When the fee changed since, the call throws `ConflictError` with code `disbursement_funding_fee_changed` and nothing is moved.
+- Other refusals: `insufficient_balance` (the available balance does not cover the total), `outstanding_debt` and `payout_not_priced` (contact support).
+- A payout pays someone else. To take your own money out, withdraw in the dashboard: an account in your business's name is refused with `own_account_needs_withdrawal`.
+
 ## Balance
 
-`balance` reads what you hold. `available` is what you may pay out now; `pending` is paid money still settling by the bank or payment channel, and `nextSettlementAt` says when the next part becomes available. `listTransactions` lists every movement of the available money, newest first: filter by `type` (`settlement`, `payout`, `reversal`, ...), `createdFrom` and `createdTo` (RFC 3339), and page with `limit` (at most 100, default 20) and `cursor` (pass `nextCursor` back while `hasMore` is true; a cursor only works with the filters that made it). A platform reads a sub-business (`biz_...`) with `retrieveForSubBusiness` and `listTransactionsForSubBusiness`.
+`balance` reads what you hold. `available` is what you may withdraw, or move to the disbursement balance, now; `disbursement` is what payouts are paid from; `pending` is paid money still settling by the bank or payment channel, and `nextSettlementAt` says when the next part becomes available. `listTransactions` lists every movement of the available money (or, with `balance` set to `disbursement`, of the disbursement balance), newest first: filter by `type` (`settlement`, `payout`, `reversal`, ...), `createdFrom` and `createdTo` (RFC 3339), and page with `limit` (at most 100, default 20) and `cursor` (pass `nextCursor` back while `hasMore` is true; a cursor only works with the filters that made it). A platform reads a sub-business (`biz_...`) with `retrieveForSubBusiness` and `listTransactionsForSubBusiness`.
 
 ```php
 use Zeny\Zeny;
@@ -170,7 +205,7 @@ use Zeny\Zeny;
 $zeny = new Zeny((string) getenv('ZENY_SECRET_KEY'));
 
 $balance = $zeny->balance->retrieve()->toArray();
-echo $balance['available']['value'] ?? '0'; // what you may pay out now, e.g. "150000"
+echo $balance['available']['value'] ?? '0'; // what you may withdraw now, e.g. "150000"
 
 // Every movement of the available money, newest first, a page at a time.
 $params = ['type' => 'settlement', 'createdFrom' => '2026-12-01T00:00:00Z', 'limit' => 100];

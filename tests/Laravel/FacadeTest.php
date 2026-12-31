@@ -33,6 +33,11 @@ final class FacadeTest extends LaravelTestCase
         $this->assertSame($this->laravel()->make(Zeny::class)->disputes, ZenyFacade::disputes());
     }
 
+    public function test_disbursement_fundings_returns_the_container_clients_repository(): void
+    {
+        $this->assertSame($this->laravel()->make(Zeny::class)->disbursementFundings, ZenyFacade::disbursementFundings());
+    }
+
     public function test_test_funds_returns_the_container_clients_repository(): void
     {
         $this->assertSame($this->laravel()->make(Zeny::class)->testFunds, ZenyFacade::testFunds());

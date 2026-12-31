@@ -17,7 +17,7 @@ use Zeny\Generated\MerchantV1;
 interface PayoutRepository
 {
     /**
-     * Creates a payout.
+     * Creates a payout, paid from the disbursement balance.
      *
      * @param  CreatePayoutParams  $params
      * @return ZenyObject<Payout>
