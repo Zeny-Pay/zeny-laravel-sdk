@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Zeny;
 
 use Zeny\Domain\Repositories\BalanceRepository;
+use Zeny\Domain\Repositories\DisbursementFundingRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
 use Zeny\Domain\Repositories\PaymentRepository;
@@ -13,6 +14,7 @@ use Zeny\Domain\Repositories\TestFundsRepository;
 use Zeny\Infrastructure\Config;
 use Zeny\Infrastructure\Http\Psr18Transport;
 use Zeny\Infrastructure\Repositories\HttpBalanceRepository;
+use Zeny\Infrastructure\Repositories\HttpDisbursementFundingRepository;
 use Zeny\Infrastructure\Repositories\HttpDisputeRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentLinkRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentRepository;
@@ -44,6 +46,9 @@ final class Zeny
     /** Read disputes. */
     public readonly DisputeRepository $disputes;
 
+    /** Move money from the available balance to the disbursement balance, which payouts are paid from. */
+    public readonly DisbursementFundingRepository $disbursementFundings;
+
     /** Credit test funds. Sandbox only. */
     public readonly TestFundsRepository $testFunds;
 
@@ -70,6 +75,7 @@ final class Zeny
         $this->payments = new HttpPaymentRepository($transport);
         $this->payouts = new HttpPayoutRepository($transport);
         $this->disputes = new HttpDisputeRepository($transport);
+        $this->disbursementFundings = new HttpDisbursementFundingRepository($transport);
         $this->testFunds = new HttpTestFundsRepository($transport);
         $this->balance = new HttpBalanceRepository($transport);
     }

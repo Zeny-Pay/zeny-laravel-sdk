@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Zeny\Domain\RequestOptions;
 use Zeny\Infrastructure\Http\RequestSpec;
 use Zeny\Infrastructure\Repositories\HttpBalanceRepository;
+use Zeny\Infrastructure\Repositories\HttpDisbursementFundingRepository;
 use Zeny\Infrastructure\Repositories\HttpDisputeRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentLinkRepository;
 use Zeny\Infrastructure\Repositories\HttpPaymentRepository;
@@ -22,7 +23,8 @@ $amount = ['value' => '150000', 'currency' => 'IDR'];
 $key = new RequestOptions('k-1');
 $link = ['name' => 'Order #1042', 'amount' => $amount, 'instruments' => ['QRIS'], 'successRedirectUrl' => 'https://shop.example/thanks', 'description' => 'Two coffees', 'maxPayments' => 1, 'requiredPayerFields' => ['name', 'email'], 'expiredRedirectUrl' => 'https://shop.example/expired', 'reference' => 'INV-1042'];
 $payout = ['reference' => 'po-1', 'beneficiary' => 'ben_1', 'amount' => $amount];
-$txnFilters = ['type' => 'settlement', 'createdFrom' => '2026-12-01T00:00:00Z', 'createdTo' => '2026-12-21T00:00:00Z', 'limit' => 10, 'cursor' => 'c1'];
+$move = ['amount' => $amount, 'expectedTotal' => ['value' => '152500', 'currency' => 'IDR']];
+$txnFilters = ['balance' => 'disbursement', 'type' => 'settlement', 'createdFrom' => '2026-12-01T00:00:00Z', 'createdTo' => '2026-12-21T00:00:00Z', 'limit' => 10, 'cursor' => 'c1'];
 
 /** @var array<string, array{Closure(FakeTransport): mixed, array{string, string, array<string, string|int|null>, array<string, mixed>|null, string|null}}> $cases */
 $cases = [
@@ -93,6 +95,14 @@ $cases = [
     'disputes.retrieve' => [
         fn (FakeTransport $t) => (new HttpDisputeRepository($t))->retrieve('dp_1'),
         ['GET', '/disputes/dp_1', [], null, null],
+    ],
+    'disbursementFundings.quote' => [
+        fn (FakeTransport $t) => (new HttpDisbursementFundingRepository($t))->quote(['amount' => '150000']),
+        ['GET', '/disbursement-fundings/quote', ['amount' => '150000'], null, null],
+    ],
+    'disbursementFundings.create' => [
+        fn (FakeTransport $t) => (new HttpDisbursementFundingRepository($t))->create($move, $key),
+        ['POST', '/disbursement-fundings', [], $move, 'k-1'],
     ],
     'testFunds.create' => [
         fn (FakeTransport $t) => (new HttpTestFundsRepository($t))->create(['amount' => $amount], $key),

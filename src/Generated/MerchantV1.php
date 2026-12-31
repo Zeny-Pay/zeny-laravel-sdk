@@ -34,6 +34,7 @@ namespace Zeny\Generated;
  *     processing: S_type_v1_Money|null,
  *     pendingIsCeiling: bool,
  *     awaitingFunds: S_type_v1_Money|null,
+ *     disbursement: S_type_v1_Money|null,
  * }
  * @phpstan-type S_merchant_balance_v1_BalanceTransaction array{
  *     id: string,
@@ -44,6 +45,7 @@ namespace Zeny\Generated;
  *     sourceId: string,
  *     description: string,
  *     createdAt: string|null,
+ *     fee: S_type_v1_Money|null,
  * }
  * @phpstan-type S_merchant_balance_v1_CreateTestFundsRequest array{
  *     amount: S_type_v1_MoneyInput,
@@ -763,6 +765,10 @@ namespace Zeny\Generated;
  *     bank: string,
  *     accountNumberLast4: string,
  * }
+ * @phpstan-type S_merchant_payout_v1_CreateDisbursementFundingRequest array{
+ *     amount: S_type_v1_MoneyInput,
+ *     expectedTotal: S_type_v1_MoneyInput,
+ * }
  * @phpstan-type S_merchant_payout_v1_CreatePayoutRequest array{
  *     reference: string,
  *     beneficiary: string,
@@ -774,6 +780,22 @@ namespace Zeny\Generated;
  *     holderName: string,
  *     bankAccount: S_merchant_payout_v1_BankAccountDestination|null,
  *     ewallet: S_merchant_payout_v1_EwalletDestination|null,
+ * }
+ * @phpstan-type S_merchant_payout_v1_DisbursementFunding array{
+ *     object: string,
+ *     id: string,
+ *     amount: S_type_v1_Money|null,
+ *     fee: S_type_v1_Money|null,
+ *     total: S_type_v1_Money|null,
+ *     createdAt: string|null,
+ * }
+ * @phpstan-type S_merchant_payout_v1_DisbursementFundingQuote array{
+ *     object: string,
+ *     amount: S_type_v1_Money|null,
+ *     fee: S_type_v1_Money|null,
+ *     total: S_type_v1_Money|null,
+ *     available: S_type_v1_Money|null,
+ *     covered: bool,
  * }
  * @phpstan-type S_merchant_payout_v1_EwalletDestination array{
  *     provider: string,
@@ -894,6 +916,9 @@ namespace Zeny\Generated;
  * @phpstan-type CreatePaymentLinkParams S_merchant_payment_v1_CreatePaymentLinkRequest
  * @phpstan-type SearchPaymentLinksParams S_merchant_payment_v1_SearchPaymentLinksRequest
  * @phpstan-type CreatePayoutParams S_merchant_payout_v1_CreatePayoutRequest
+ * @phpstan-type DisbursementFunding S_merchant_payout_v1_DisbursementFunding
+ * @phpstan-type DisbursementFundingQuote S_merchant_payout_v1_DisbursementFundingQuote
+ * @phpstan-type CreateDisbursementFundingParams S_merchant_payout_v1_CreateDisbursementFundingRequest
  * @phpstan-type CreateTestFundsParams S_merchant_balance_v1_CreateTestFundsRequest
  * @phpstan-type Balance S_merchant_balance_v1_Balance
  * @phpstan-type BalanceTransaction S_merchant_balance_v1_BalanceTransaction
@@ -926,6 +951,7 @@ namespace Zeny\Generated;
  *     type?: ''|'settlement'|'payout'|'reversal'|'dispute_hold'|'dispute_release'|'dispute_loss'|'transfer'|'payment'|'refund'|'conversion'|'test_funds'|'topup'|'adjustment',
  *     createdFrom?: string,
  *     createdTo?: string,
+ *     balance?: ''|'available'|'disbursement',
  * }
  * @phpstan-type ZenyEventType 'dispute.closed'|'dispute.opened'|'invoice.created'|'invoice.paid'|'invoice.payment_failed'|'invoice.uncollectible'|'payment.expired'|'payment.paid'|'payment_attempt.failed'|'payout.canceled'|'payout.failed'|'payout.paid'|'payout.rejected'|'refund.failed'|'refund.rejected'|'refund.succeeded'|'sub_business.action_required'|'sub_business.rejected'|'sub_business.verified'|'subscription.activated'|'subscription.canceled'|'subscription.past_due'|'subscription.unpaid'|'webhook.signature_check'|'webhook.test'
  * @phpstan-type ZenyEvent array{

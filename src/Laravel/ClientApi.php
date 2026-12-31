@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Zeny\Laravel;
 
 use Zeny\Domain\Repositories\BalanceRepository;
+use Zeny\Domain\Repositories\DisbursementFundingRepository;
 use Zeny\Domain\Repositories\DisputeRepository;
 use Zeny\Domain\Repositories\PaymentLinkRepository;
 use Zeny\Domain\Repositories\PaymentRepository;
@@ -35,6 +36,11 @@ final class ClientApi implements ZenyApi
     public function disputes(): DisputeRepository
     {
         return $this->client->disputes;
+    }
+
+    public function disbursementFundings(): DisbursementFundingRepository
+    {
+        return $this->client->disbursementFundings;
     }
 
     public function testFunds(): TestFundsRepository

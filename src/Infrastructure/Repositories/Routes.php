@@ -16,6 +16,10 @@ final class Routes
 
     public const DISPUTES = '/disputes';
 
+    public const DISBURSEMENT_FUNDINGS = '/disbursement-fundings';
+
+    public const DISBURSEMENT_FUNDING_QUOTE = '/disbursement-fundings/quote';
+
     public const TEST_FUNDS = '/test-funds';
 
     public const BALANCE = '/balance';

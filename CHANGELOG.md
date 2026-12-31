@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Payouts are paid from the disbursement balance.** Payments settle into `available`; a payout takes the new `disbursement` balance and is refused with `insufficient_balance` until you fill it, with a top-up or a move.
+- New `disbursementFundings()`: `quote(['amount' => ...])` prices a move from the available balance and `create(['amount' => ..., 'expectedTotal' => ...], $options)` books it. A move costs the same as a withdrawal and cannot be moved back. New refusals: `disbursement_funding_fee_changed` and `payout_not_priced`.
+- `balance()->retrieve()` reads `disbursement`; `listTransactions` takes `balance` (`available` or `disbursement`), and a transaction carries `fee`. A fake of `ZenyApi` in your tests needs a `disbursementFundings` method.
+
 ## 1.7.0
 
 - `paymentLinks()->create` takes `items`: products from your dashboard with a quantity each. The link costs their total and the payer sees each one; the link reads them back in `items`. Optional: a link without them works as before. New refusals: `items_total_mismatch`, `product_archived` and `product_not_found`.

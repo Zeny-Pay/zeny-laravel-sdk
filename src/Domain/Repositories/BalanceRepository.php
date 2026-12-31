@@ -8,7 +8,7 @@ use Zeny\Domain\ZenyObject;
 use Zeny\Generated\MerchantV1;
 
 /**
- * Read the balance and the movements of its available money, for the key's own
+ * Read the balance and the movements of its available and disbursement money, for the key's own
  * business or a platform's sub-business. Read-only: money moves through payouts.
  *
  * @phpstan-import-type Balance from MerchantV1
@@ -26,7 +26,7 @@ interface BalanceRepository
 
     /**
      * Lists the key's own balance transactions, newest first, with optional
-     * type, createdFrom, createdTo, limit and cursor filters.
+     * balance, type, createdFrom, createdTo, limit and cursor filters.
      *
      * @param  ListBalanceTransactionsParams  $params
      * @return ZenyObject<BalanceTransactionList>
