@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0
 
 - **Payouts are paid from the disbursement balance.** Payments settle into `available`; a payout takes the new `disbursement` balance and is refused with `insufficient_balance` until you fill it, with a top-up or a move.
 - New `disbursementFundings()`: `quote(['amount' => ...])` prices a move from the available balance and `create(['amount' => ..., 'expectedTotal' => ...], $options)` books it. A move costs the same as a withdrawal and cannot be moved back. New refusals: `disbursement_funding_fee_changed` and `payout_not_priced`.
